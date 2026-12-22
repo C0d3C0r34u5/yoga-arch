@@ -27,6 +27,8 @@ LUKS encryption on the root disk. Secure Boot currently off.
 Avoid the full `gnome` group. Install a curated minimal set (see
 `packages/pacman-minimal.txt`), then add chosen apps/extensions. GNOME Software
 + Flatpak for GUI apps; no Firefox by default if matching yoga-silverblue.
+Terminal: **Ptyxis** (`ptyxis`, available in Arch `extra`), matching the Fedora
+image and using the Nerd Font/default dconf settings.
 
 ## Theming
 

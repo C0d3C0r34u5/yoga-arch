@@ -23,7 +23,9 @@ xdg-desktop-portal
 xdg-desktop-portal-gnome
 xdg-desktop-portal-gtk
 nautilus
-gnome-console
+ptyxis
+# dconf for default settings/theming
+dconf
 gnome-text-editor
 loupe
 gnome-disk-utility

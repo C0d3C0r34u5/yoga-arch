@@ -24,7 +24,8 @@ The Fedora system works; this repo explores Arch Linux with the same goals.
   running a scripted installer.
 - LUKS2 encryption + Btrfs subvolumes; Snapper + snap-pac snapshots/rollback.
 - Minimal GNOME: do NOT install the full `gnome` group (which pulls Maps, Music,
-  Games, etc.); install only needed packages.
+  Games, etc.); install only needed packages. Include **Ptyxis** (`ptyxis`) as the
+  terminal.
 - System-wide theming across GTK3/4, Qt5/6, icon themes, and Flatpaks
   (port `wallpaper-theme-sync` from yoga-silverblue).
 - Podman + Distrobox.
