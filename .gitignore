@@ -1,0 +1,13 @@
+# Local build / VM / ISO artifacts
+build/
+out/
+*.iso
+*.img
+*.qcow2
+*.raw
+*.log
+
+# Python / editors
+__pycache__/
+*.pyc
+.venv/

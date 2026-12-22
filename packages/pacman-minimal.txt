@@ -1,0 +1,51 @@
+# Draft minimal GNOME package set for Arch Linux (do not install full `gnome` group)
+# Base / hardware
+base
+base-devel
+linux
+linux-firmware
+amd-ucode
+btrfs-progs
+networkmanager
+sudo
+git
+curl
+openssh
+# GNOME minimal desktop
+gnome-shell
+gnome-session
+gnome-control-center
+gnome-settings-daemon
+gnome-keyring
+mutter
+gdm
+xdg-desktop-portal
+xdg-desktop-portal-gnome
+xdg-desktop-portal-gtk
+nautilus
+gnome-console
+gnome-text-editor
+loupe
+gnome-disk-utility
+gnome-system-monitor
+gnome-tweaks
+gnome-backgrounds
+adw-gtk3
+# Audio / session
+pipewire
+pipewire-pulse
+wireplumber
+gvfs
+# Flatpak / Software
+flatpak
+gnome-software
+# Dev / containers
+podman
+distrobox
+# Theming/media
+qt5ct
+qt6ct
+ffmpeg
+mesa
+vulkan-radeon
+libva-mesa-driver
