@@ -40,6 +40,9 @@ Verified end-to-end:
 - **AUR:** `paru-bin 2.2.1` bootstrapped as user; `paru -S google-chrome`
   installed AUR `google-chrome 159.0.8154.112` (`google-chrome-stable --version`
   works); temporary NOPASSWD sudoers rule for the install user removed after
+- **Laptop packages/groups:** `power-profiles-daemon` + `fwupd` added and
+  services enabled (`powerprofilesctl set balanced`, `fwupdmgr update`); user
+  groups include `wheel,video,render`.
 - **Prompt:** colored bash prompt with Nerd Font glyphs loaded from
   `/etc/bash/yoga-prompt.bash` via `.bashrc`/profile.d (verified UTF-8 glyphs)
 - **AI helper:** `yoga-ai toolbox -- echo TOOLBOX_OK` created Ubuntu 24.04

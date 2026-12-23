@@ -147,6 +147,23 @@ terminals need a Nerd Font selected. Test/preview:
 bash -ic 'printf "%s\n" "${PS1@P}"'
 ```
 
+## Power profiles and firmware updates
+
+```bash
+powerprofilesctl list
+powerprofilesctl set balanced        # or power-saver / performance
+powerprofilesctl get
+
+fwupdmgr get-devices
+fwupdmgr refresh --force
+fwupdmgr get-updates
+sudo fwupdmgr update
+```
+
+GNOME Settings has Power and Firmware pages for the same services. Your user
+is in `wheel`, `video`, and `render` groups (log out/in after a change for
+group membership in a running session).
+
 ## AI helper (`yoga-ai`)
 
 See [`AI.md`](AI.md) for full usage. Quick examples:

@@ -16,6 +16,8 @@ networkmanager
 wpa_supplicant
 bluez
 bluez-utils
+power-profiles-daemon
+fwupd
 ca-certificates
 openssl
 sudo

@@ -110,6 +110,19 @@ log "Installing yoga-ai helper to /usr/bin/yoga-ai and rollback.sh to /usr/bin/r
 install -m 0755 "$REPO_ROOT/scripts/ai-helper.sh" /usr/bin/yoga-ai
 install -m 0755 "$REPO_ROOT/scripts/rollback.sh" /usr/bin/rollback.sh
 
+log "Ensuring user $USER_NAME is in video and render groups for GPU/container access"
+for grp in video render; do
+  getent group "$grp" >/dev/null 2>&1 || groupadd "$grp"
+done
+usermod -aG video,render "$USER_NAME"
+
+log "Enabling power profiles / firmware update services"
+for unit in power-profiles-daemon.service fwupd.service fwupd-refresh.timer; do
+  if [ -e "/usr/lib/systemd/system/$unit" ] || [ -e "/etc/systemd/system/$unit" ]; then
+    systemctl enable "$unit" >/dev/null 2>&1 || echo "warning: could not enable $unit" >&2
+  fi
+done
+
 log "Installing paru (AUR helper, paru-bin) and Google Chrome (AUR google-chrome)"
 install -d -o "$USER_NAME" -g "$USER_GROUP" "$USER_HOME/.cache"
 AUR_TMP="$USER_HOME/.cache/yoga-arch-aur"

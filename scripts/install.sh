@@ -239,8 +239,11 @@ PY
 grep '^HOOKS=' /mnt/etc/mkinitcpio.conf
 arch-chroot /mnt mkinitcpio -P
 
-log "Creating user $USERNAME"
-arch-chroot /mnt useradd -m -G wheel -s /bin/bash "$USERNAME"
+log "Creating user $USERNAME (groups: wheel, video, render)"
+for grp in video render; do
+  arch-chroot /mnt getent group "$grp" >/dev/null 2>&1 || arch-chroot /mnt groupadd "$grp"
+done
+arch-chroot /mnt useradd -m -G wheel,video,render -s /bin/bash "$USERNAME"
 arch-chroot /mnt sed -i 's/^# %wheel ALL=(ALL:ALL) ALL/%wheel ALL=(ALL:ALL) ALL/' /etc/sudoers
 printf '%s:%s\n' "$USERNAME" "$USER_PASS" | arch-chroot /mnt chpasswd
 unset USER_PASS

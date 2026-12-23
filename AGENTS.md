@@ -53,7 +53,8 @@ Arch ISO 2026.12.01/UEFI (latest test disk `arch-test5`):
   - minimal GNOME packages from `packages/pacman-minimal.txt` (not full gnome group)
   - GRUB UEFI (`--bootloader-id=GRUB` + `--removable` fallback)
   - Plymouth graphical LUKS passphrase prompt (`plymouth` hook + `splash`)
-  - user in wheel with sudo, root locked; NetworkManager/gdm/sshd/timesyncd/fstrim enabled
+  - user in `wheel,video,render` with sudo, root locked; NetworkManager/gdm/
+    sshd/timesyncd/fstrim enabled; post-install also `usermod -aG video,render`
   - copies repo to `/home/<user>/yoga-arch`; runs `scripts/post-install.sh` in chroot
   - QEMU tests use env `YOGA_LUKS_PASSPHRASE` / `YOGA_USER_PASSWORD` (never commit)
 - `scripts/post-install.sh` (also re-runnable on installed system):
@@ -75,6 +76,10 @@ Arch ISO 2026.12.01/UEFI (latest test disk `arch-test5`):
   `Wallpaper-Folders-blue-v2`, accent blue; GSConnect daemon running), `opencode
   v2.6.6` works, Extension Manager installed by first-boot service, snap-pac
   created pre/post snapshots on pacman install, `grub-mkconfig` found snapshots.
+- **Laptop extras:** packages `power-profiles-daemon` and `fwupd`; post-install
+  enables `power-profiles-daemon.service`, `fwupd.service`,
+  `fwupd-refresh.timer`; user in `video,render` groups for `/dev/kfd` +
+  `/dev/dri` / container GPU access (groups created if absent before useradd).
 - **AUR / Chrome:** post-install bootstraps `paru-bin` from AUR as the user
   (`git clone`, `makepkg --noconfirm --nodeps`, `pacman -U`) and installs AUR
   `google-chrome` (package name; launcher `/usr/bin/google-chrome-stable`) with
