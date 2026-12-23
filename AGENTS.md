@@ -75,7 +75,41 @@ Arch ISO 2026.12.01/UEFI (latest test disk `arch-test5`):
   `Wallpaper-Folders-blue-v2`, accent blue; GSConnect daemon running), `opencode
   v2.6.6` works, Extension Manager installed by first-boot service, snap-pac
   created pre/post snapshots on pacman install, `grub-mkconfig` found snapshots.
-- Not yet built/decided: Google Chrome, AI Distrobox helper script, Secure Boot.
+- **AUR / Chrome:** post-install bootstraps `paru-bin` from AUR as the user
+  (`git clone`, `makepkg --noconfirm --nodeps`, `pacman -U`) and installs AUR
+  `google-chrome` (package name; launcher `/usr/bin/google-chrome-stable`) with
+  `paru -S --noconfirm --needed google-chrome` as the user. A temporary
+  `/etc/sudoers.d/99-yoga-postinstall` grants NOPASSWD during paru and is
+  removed by trap; first attempt hung because the temporary rule only allowed
+  `/usr/bin/pacman` and paru's `sudo -v` waited on a background tty.
+- **AI helper:** `scripts/ai-helper.sh` installed to `/usr/bin/yoga-ai`;
+  docs in `docs/AI.md`. Commands: `status`, `toolbox` (Distrobox, default
+  `docker.io/ubuntu:24.04`, `--rocm` = `docker.io/rocm/dev-ubuntu-24.04:latest`,
+  `--image`, `--name`, `--recreate`, `-- CMD`), `ollama start|run|pull|status|logs|stop|rm`
+  (Podman `docker.io/ollama/ollama:latest`, volume `yoga-ollama-data`, port
+  127.0.0.1:11434). GPU flags `--device /dev/kfd --device /dev/dri
+  --group-add keep-groups` only when those devices exist; CPU fallback tested
+  in QEMU (toolbox created + ran command; Ollama start pulled image and API
+  responded).
+- **Colored prompt:** `files/rootfs/etc/bash/yoga-prompt.bash` +
+  `/etc/profile.d/yoga-prompt.sh`; post-install appends a source line to
+  `/etc/skel/.bashrc` and user's `~/.bashrc`. Uses literal UTF-8 Nerd Font
+  glyphs (not `$'\uf303'`, which produced literal text under non-UTF-8 locale/
+  SSH test).
+- **Snapshot boot/rollback:** initramfs HOOKS include `grub-btrfs-overlayfs`
+  (end of array, after fsck). Snapper snapshots are read-only (`ro=true`).
+  GRUB snapshot menu is nested: `Arch Linux snapshots` -> date submenu ->
+  `vmlinuz-linux & initramfs-linux.img` (header row first is a dummy echo entry;
+  press Down to the date, Enter, Down to kernel, Enter). Booted snapshot is
+  overlayfs (read-only lower snapshot + tmpfs upper; root shows `overlay rw`
+  but changes are ephemeral; `snapper list` fails because root isn't btrfs).
+  Permanent rollback tested: mount `/dev/mapper/cryptroot` at `/mnt`, move
+  `/mnt/@` to `/mnt/@.broken-<ts>`, `btrfs subvolume snapshot
+  /mnt/@snapshots/N/snapshot /mnt/@`, unmount, reboot; verify normal boot,
+  marker absent persistently, root btrfs rw (`subvol=/@`), `btrfs property get
+  /mnt/@ ro` = false; delete `@.broken-*` afterwards.
+- Not yet decided: Secure Boot signing (Secure Boot off). Hardware tests on the
+  laptop still pending.
 - Dev test artifacts live in ignored `build/` (Arch ISO, qcow2, screenshots).
 
 ## Repo layout

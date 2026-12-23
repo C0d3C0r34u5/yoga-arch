@@ -22,7 +22,11 @@ Installer + post-install setup work and have been tested end-to-end in QEMU/KVM
 - Btrfs subvolumes (`@`, `@home`, `@snapshots`, `@var_log`, `@var_cache_pacman`)
 - Minimal GNOME (curated package list, not the full `gnome` group), GDM, Ptyxis,
   GNOME Settings, GNOME Software + Flatpak, Neovim/LazyVim, Podman, Distrobox,
-  `git`, GitHub CLI, OpenSSH, NetworkManager, Blueman/Bluetooth stack
+  `git`, GitHub CLI, OpenSSH, NetworkManager, Bluetooth stack
+- **AUR helper `paru`** (`paru-bin`) + **Google Chrome**
+  (`google-chrome` AUR package, command `google-chrome-stable`)
+- **Colored bash prompt with Nerd Font icons** (`/etc/bash/yoga-prompt.bash`,
+  profile.d hook, loaded from `.bashrc`)
 - **Plymouth graphical LUKS passphrase prompt** on boot (plus console fallback)
 - **GRUB UEFI** with normal NVRAM entry + removable fallback
   (`/boot/EFI/BOOT/BOOTX64.EFI`)
@@ -36,28 +40,35 @@ Installer + post-install setup work and have been tested end-to-end in QEMU/KVM
 - **Flathub** remote + **Extension Manager** preinstalled on first boot via
   `flatpak-preinstall.service`
 - **Snapper** root config + `snap-pac` automatic pre/post pacman snapshots +
-  `grub-btrfs` bootable snapshot menu entries (verified: package install created
-  pre/post snapshots; `grub-mkconfig` found them)
+  `grub-btrfs` bootable snapshot menu entries + `grub-btrfs-overlayfs` initramfs
+  hook (verified: package install created pre/post snapshots; booted a snapshot
+  from GRUB via overlayfs; completed a permanent manual rollback and verified
+  the restored root is read-write and persistent)
+- **AI helper `yoga-ai`** (`/usr/bin/yoga-ai`, source `scripts/ai-helper.sh`,
+  docs `docs/AI.md`): Distrobox `ai` toolbox and Podman Ollama container with
+  AMD GPU passthrough when `/dev/kfd` + `/dev/dri` exist (CPU fallback tested in
+  QEMU)
 - Admin user in `wheel` with sudo; root locked; repo copied to `~/yoga-arch`
 
 Verified in QEMU: graphical LUKS prompt -> GDM -> GNOME desktop with all
 extensions/theming loaded, OpenCode/gh/nvim/font present, Extension Manager
 installed by first-boot service, snap-pac/grub-btrfs working.
 
-Not yet included: Google Chrome (Flatpak/AUR), prebuilt AI container helper
-(Distrobox/Podman recipes), Secure Boot signing. AI/local-LLM stacks are meant to
-run in Distrobox/Podman containers rather than on the host.
+Not yet included: Secure Boot signing (Secure Boot currently off). AI/local-LLM
+stacks run in Distrobox/Podman containers via `yoga-ai` rather than on the host.
 
 ## Layout
 
 ```
 docs/PLAN.md                 # architecture, decisions and test notes
-docs/COMMANDS.md             # terminal cheat sheet (updates, snapshots, etc.)
+docs/COMMANDS.md             # terminal cheat sheet (updates, rollback, etc.)
+docs/AI.md                   # yoga-ai helper usage (Distrobox/Podman/Ollama)
 packages/pacman-minimal.txt  # curated package list
 config/apps.conf             # pinned OpenCode & Nerd Font versions/checksums
 scripts/install.sh           # installer run from the Arch live ISO
-scripts/post-install.sh      # theming, extensions, apps, Snapper/Flatpak setup
-files/rootfs/                # files installed into / (theming, extensions, configs)
+scripts/post-install.sh      # theming, extensions, apps, AUR, Snapper/Flatpak setup
+scripts/ai-helper.sh         # yoga-ai helper source
+files/rootfs/                # files installed into / (theming, prompt, configs)
 files/skel/                  # LazyVim starter -> /etc/skel
 ```
 
@@ -85,7 +96,8 @@ Optional flags: `--disk DEV`, `--hostname NAME`, `--username NAME`,
 `--timezone Europe/London`, `--yes`.
 
 Post-install runs automatically at the end of the installer (theming, extensions,
-OpenCode, Nerd Font, Flatpak/Extension Manager preinstall, Snapper/grub-btrfs).
+OpenCode, Nerd Font, paru + Google Chrome from AUR, yoga-ai helper, colored
+prompt, Flatpak/Extension Manager preinstall, Snapper/grub-btrfs).
 It can be re-run later as root with:
 `sudo ~/yoga-arch/scripts/post-install.sh --user brett`.
 
@@ -98,5 +110,6 @@ sudo pacman -Syu          # update packages (snap-pac takes pre/post snapshots)
 systemctl reboot
 ```
 
-See [`docs/COMMANDS.md`](docs/COMMANDS.md) for snapshots/rollback, Flatpak,
-Distrobox, OpenCode, theming and re-running post-install.
+See [`docs/COMMANDS.md`](docs/COMMANDS.md) for updates, Chrome/paru, snapshot
+rollback, Flatpak, prompt, OpenCode/theming, and
+[`docs/AI.md`](docs/AI.md) for `yoga-ai`.

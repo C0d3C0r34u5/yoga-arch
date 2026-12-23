@@ -37,12 +37,26 @@ Verified end-to-end:
   `gh`/`git`/`gnome-control-center`/`ptyxis`/podman/distrobox present
 - Flathub remote present; first-boot `flatpak-preinstall.service` installed
   `com.mattjakeman.ExtensionManager`
-- Snapper root config + `snap-pac` automatic pre/post snapshots on pacman
-  install; `grub-btrfs` detected snapshots and added GRUB menu entries
+- **AUR:** `paru-bin 2.2.1` bootstrapped as user; `paru -S google-chrome`
+  installed AUR `google-chrome 159.0.8154.112` (`google-chrome-stable --version`
+  works); temporary NOPASSWD sudoers rule for the install user removed after
+- **Prompt:** colored bash prompt with Nerd Font glyphs loaded from
+  `/etc/bash/yoga-prompt.bash` via `.bashrc`/profile.d (verified UTF-8 glyphs)
+- **AI helper:** `yoga-ai toolbox -- echo TOOLBOX_OK` created Ubuntu 24.04
+  Distrobox `ai` and ran command inside; `yoga-ai ollama start` pulled
+  `ollama/ollama:latest`, created Podman container + volume, API reachable at
+  `127.0.0.1:11434/api/tags` (CPU fallback in QEMU; GPU flags activate when
+  `/dev/kfd` + `/dev/dri` exist)
+- **Snapshot boot/rollback:** `snapper create -d baseline`, marker added after;
+  GRUB `Arch Linux snapshots` nested menu booted snapshot via overlayfs
+  (`rootfs overlay`, marker absent); manual rollback moved `@` aside and created
+  writable snapshot from `@snapshots/1/snapshot`; rebooted normal entry:
+  marker absent persistently, root `/dev/mapper/cryptroot[/@] btrfs rw`,
+  `ro=false`, old broken subvolume deleted
 - Removable fallback boots with fresh/empty UEFI NVRAM vars
 
-Next: AI Distrobox/Podman helper recipe, optional Chrome, snapshot-boot
-rollback test, hardware testing on the laptop.
+Next: hardware testing on the laptop (suspend/Wi-Fi/VA-API/GPU containers),
+optional Secure Boot signing.
 
 ## Desktop (minimal GNOME)
 

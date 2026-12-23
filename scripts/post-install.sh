@@ -52,6 +52,7 @@ tar -C "$REPO_ROOT/files/rootfs" --owner=0 --group=0 --numeric-owner -cf - . \
   | tar -C / --numeric-owner -xpf -
 chmod 0755 /usr/bin/wallpaper-theme-sync
 chmod -R u+rwX,go+rX \
+  /etc/bash /etc/profile.d \
   /usr/share/gnome-shell/extensions \
   /usr/share/glib-2.0/schemas/org.gnome.Shell.Extensions.GSConnect.gschema.xml \
   /usr/share/dbus-1/services/org.gnome.Shell.Extensions.GSConnect.service \
@@ -73,6 +74,19 @@ fi
 chown "$USER_NAME:$USER_GROUP" "$USER_HOME/.config"
 chown -R "$USER_NAME:$USER_GROUP" "$USER_HOME/.config/nvim"
 
+log "Adding colored prompt with Nerd Font icons to bash"
+add_prompt_hook() {
+  local file="$1"
+  touch "$file"
+  if ! grep -q '/etc/bash/yoga-prompt.bash' "$file"; then
+    printf '\n# yoga-arch fancy prompt\n[ -r /etc/bash/yoga-prompt.bash ] && . /etc/bash/yoga-prompt.bash\n' >> "$file"
+  fi
+}
+add_prompt_hook /etc/skel/.bashrc
+chown root:root /etc/skel/.bashrc
+add_prompt_hook "$USER_HOME/.bashrc"
+chown "$USER_NAME:$USER_GROUP" "$USER_HOME/.bashrc"
+
 log "Installing OpenCode $OPENCODE_VERSION to /usr/bin/opencode"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -91,6 +105,36 @@ for f in "${NERD_FONT_FILES[@]}"; do
 done
 rm -f "$TMP/nerd-font.zip"
 fc-cache -f >/dev/null 2>&1 || true
+
+log "Installing yoga-ai helper to /usr/bin/yoga-ai"
+install -m 0755 "$REPO_ROOT/scripts/ai-helper.sh" /usr/bin/yoga-ai
+
+log "Installing paru (AUR helper, paru-bin) and Google Chrome (AUR google-chrome)"
+install -d -o "$USER_NAME" -g "$USER_GROUP" "$USER_HOME/.cache"
+AUR_TMP="$USER_HOME/.cache/yoga-arch-aur"
+if ! command -v paru >/dev/null 2>&1; then
+  rm -rf "$AUR_TMP/paru-bin"
+  install -d -o "$USER_NAME" -g "$USER_GROUP" "$AUR_TMP"
+  runuser -u "$USER_NAME" -- env HOME="$USER_HOME" \
+    git clone --depth 1 https://aur.archlinux.org/paru-bin.git "$AUR_TMP/paru-bin"
+  runuser -u "$USER_NAME" -- env HOME="$USER_HOME" \
+    bash -c "cd '$AUR_TMP/paru-bin' && makepkg --noconfirm --nodeps"
+  pacman -U --noconfirm "$AUR_TMP"/paru-bin/paru-bin-*.pkg.tar.zst
+  rm -rf "$AUR_TMP/paru-bin"
+fi
+if ! pacman -Q google-chrome >/dev/null 2>&1; then
+  SUDOERS_TMP=/etc/sudoers.d/99-yoga-postinstall
+  cleanup_aur() { rm -f "$SUDOERS_TMP"; }
+  trap cleanup_aur EXIT
+  mkdir -p /etc/sudoers.d
+  printf '%s ALL=(root) NOPASSWD: ALL\n' "$USER_NAME" > "$SUDOERS_TMP"
+  chmod 0440 "$SUDOERS_TMP"
+  runuser -u "$USER_NAME" -- env HOME="$USER_HOME" \
+    paru -S --noconfirm --needed google-chrome < /dev/null
+  rm -f "$SUDOERS_TMP"
+  trap - EXIT
+fi
+rm -rf "$AUR_TMP"
 
 log "Compiling GSettings schemas, dconf databases, desktop/icon caches"
 glib-compile-schemas /usr/share/glib-2.0/schemas
@@ -123,6 +167,12 @@ for unit in snapperd.service snapper-cleanup.timer snapper-timeline.timer grub-b
     systemctl enable "$unit" >/dev/null 2>&1 || echo "warning: could not enable $unit" >&2
   fi
 done
+
+log "Ensuring grub-btrfs-overlayfs initramfs hook"
+if [ -f /etc/mkinitcpio.conf ] && ! grep -q 'grub-btrfs-overlayfs' /etc/mkinitcpio.conf; then
+  sed -i -E 's/^(HOOKS=\([^)]*)\)/\1 grub-btrfs-overlayfs)/' /etc/mkinitcpio.conf
+  mkinitcpio -P >/dev/null 2>&1 || true
+fi
 
 log "Refreshing GRUB configuration (snapshot menu entries)"
 if [ -f /etc/default/grub ] && command -v grub-mkconfig >/dev/null 2>&1; then

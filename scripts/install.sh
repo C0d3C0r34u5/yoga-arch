@@ -229,11 +229,11 @@ echo "KEYMAP=us" > /mnt/etc/vconsole.conf
 arch-chroot /mnt locale-gen
 
 # initramfs: encrypt hook for LUKS root
-python3 - <<'PY' 2>/dev/null || sed -i -E 's/^HOOKS=\(.*\)/HOOKS=(base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block encrypt filesystems fsck)/' /mnt/etc/mkinitcpio.conf
+python3 - <<'PY' 2>/dev/null || sed -i -E 's/^HOOKS=\(.*\)/HOOKS=(base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block encrypt filesystems fsck grub-btrfs-overlayfs)/' /mnt/etc/mkinitcpio.conf
 import re
 p = "/mnt/etc/mkinitcpio.conf"
 s = open(p).read()
-s = re.sub(r"^HOOKS=\(.*\)$", "HOOKS=(base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block encrypt filesystems fsck)", s, flags=re.M)
+s = re.sub(r"^HOOKS=\(.*\)$", "HOOKS=(base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block encrypt filesystems fsck grub-btrfs-overlayfs)", s, flags=re.M)
 open(p, "w").write(s)
 PY
 grep '^HOOKS=' /mnt/etc/mkinitcpio.conf

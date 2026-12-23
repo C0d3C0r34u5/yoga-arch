@@ -2,6 +2,7 @@
 # Base / hardware
 base
 base-devel
+libarchive
 linux
 linux-firmware
 amd-ucode

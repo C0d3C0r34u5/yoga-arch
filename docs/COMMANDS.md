@@ -16,6 +16,16 @@ sudo pacman -S package
 sudo pacman -Rns package
 ```
 
+AUR helper (`paru`/`paru-bin`) and Google Chrome (AUR package `google-chrome`,
+command `google-chrome-stable`):
+
+```bash
+paru --version
+google-chrome-stable --version
+paru -Syu                  # update official + AUR packages
+paru -S google-chrome      # update/reinstall Chrome from AUR
+```
+
 Flatpaks update through GNOME Software or:
 
 ```bash
@@ -32,12 +42,46 @@ sudo snapper list-configs
 ```
 
 `/.snapshots` holds snapshots; `grub-btrfsd` updates the GRUB menu automatically.
-On boot, choose **Arch Linux snapshots** in GRUB to boot a snapshot (read-only
-overlay); after booting a snapshot you can roll back with `sudo snapper rollback`.
+Snapper snapshots are read-only (`btrfs property get ... ro` = `true`).
 Regenerate GRUB manually if needed:
 
 ```bash
 sudo grub-mkconfig -o /boot/grub/grub.cfg
+```
+
+### Boot a snapshot (test / ephemeral)
+
+In GRUB choose **Arch Linux snapshots** → snapshot date → **vmlinuz-linux &
+initramfs-linux.img**. Because `grub-btrfs-overlayfs` is in the initramfs, the
+snapshot boots via OverlayFS: root looks `rw` but changes live in RAM and are
+lost on reboot; the snapshot itself is untouched. Enter your LUKS passphrase
+and log in as usual if you need to inspect the old state or perform a rollback.
+
+### Permanent rollback ("Arch way")
+
+While booted into the snapshot you want to restore, make a writable snapshot of
+it as the new `@` root subvolume:
+
+```bash
+sudo mkdir -p /mnt
+sudo mount /dev/mapper/cryptroot /mnt
+sudo mv /mnt/@ "/mnt/@.broken-$(date +%s)"
+sudo btrfs subvolume snapshot /mnt/@snapshots/<N>/snapshot /mnt/@
+sync
+sudo umount /mnt
+sudo reboot
+```
+
+Replace `<N>` with the snapshot number (e.g. `1`; see `snapper list` or
+`/.snapshots/<N>/info.xml`). After reboot, boot the normal **Arch Linux** entry:
+the new `@` is read-write (`findmnt /` shows `btrfs rw ... subvol=/@` and
+`btrfs property get /mnt/@ ro` is `false`). Delete the old `@.broken-*`
+subvolume once you are happy:
+
+```bash
+sudo mount /dev/mapper/cryptroot /mnt
+sudo btrfs subvolume delete /mnt/@.broken-*
+sudo umount /mnt
 ```
 
 ## Desktop / theming
@@ -75,6 +119,29 @@ AI/local-LLM stacks are intended for Distrobox/Podman containers, e.g.:
 distrobox create --name ai --image rocm/pytorch:latest \
   --additional-flags "--device /dev/kfd --device /dev/dri --group-add video"
 distrobox enter ai
+```
+
+## Terminal prompt
+
+Bash loads a colored prompt with Nerd Font icons from
+`/etc/bash/yoga-prompt.bash` via `~/.bashrc` and `/etc/profile.d/yoga-prompt.sh`.
+Ptyxis uses `JetBrainsMono Nerd Font Mono` by default so icons render. Other
+terminals need a Nerd Font selected. Test/preview:
+
+```bash
+bash -ic 'printf "%s\n" "${PS1@P}"'
+```
+
+## AI helper (`yoga-ai`)
+
+See [`AI.md`](AI.md) for full usage. Quick examples:
+
+```bash
+yoga-ai status
+yoga-ai toolbox                 # Distrobox "ai" container (Ubuntu 24.04)
+yoga-ai toolbox --rocm          # ROCm dev image with AMD GPU passthrough
+yoga-ai ollama start            # Podman Ollama on 127.0.0.1:11434
+yoga-ai ollama run qwen2.5-coder:7b
 ```
 
 ## GitHub / git
