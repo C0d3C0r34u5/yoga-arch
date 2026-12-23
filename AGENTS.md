@@ -56,7 +56,7 @@ The Fedora system works; this repo explores Arch Linux with the same goals.
   - verified: Plymouth LUKS box -> GDM -> GNOME desktop -> SSH login
   - QEMU tests use env `YOGA_LUKS_PASSPHRASE` / `YOGA_USER_PASSWORD` (never commit).
   - `--disk` is optional interactively: omitting it lists detected disks
-    (NAME/SIZE/MODEL/TRAN/HOTPLUG, excludes loop/sr/zram/ram) and prompts for a
+    (NAME/SIZE/MODEL/TRAN/HOTPLUG, excludes loop/sr/zram/ram/fd and read-only ISO devices) and prompts for a
     numbered choice; `--disk DEV` skips the picker. Non-interactive runs require
     `--disk`.
 - Post-install configuration (theming, Nerd Font, extensions, OpenCode pin,

@@ -67,11 +67,15 @@ if [ -z "$DISK" ]; then
   echo "Detected disks:"
   disks=()
   while IFS= read -r line; do
-    name="${line%% *}"
-    [ -b "$name" ] || continue
-    disks+=("$name")
-    printf '  [%d] %s\n' "${#disks[@]}" "$line"
-  done < <(lsblk -d -n -p -o NAME,SIZE,MODEL,TRAN,HOTPLUG | awk '$1 !~ /^\/dev\/(loop|sr|zram|ram)/')
+    eval "$line" 2>/dev/null || continue
+    [ -b "${NAME:-}" ] || continue
+    case "$NAME" in /dev/loop*|/dev/sr*|/dev/zram*|/dev/ram*|/dev/fd*) continue ;; esac
+    [ "${RO:-0}" = "1" ] && continue
+    model="${MODEL:-}"; [ -n "$model" ] || model="-"
+    disks+=("$NAME")
+    printf '  [%d] %-14s %-6s %-24s %-8s hotplug=%s\n' \
+      "${#disks[@]}" "$NAME" "$SIZE" "$model" "${TRAN:--}" "${HOTPLUG:-0}"
+  done < <(lsblk -d -n -p -P -o NAME,SIZE,MODEL,TRAN,HOTPLUG,RO)
   [ "${#disks[@]}" -gt 0 ] || die "no installable disks detected"
   echo
   while :; do
