@@ -108,6 +108,17 @@ Arch ISO 2026.12.01/UEFI (latest test disk `arch-test5`):
   /mnt/@snapshots/N/snapshot /mnt/@`, unmount, reboot; verify normal boot,
   marker absent persistently, root btrfs rw (`subvol=/@`), `btrfs property get
   /mnt/@ ro` = false; delete `@.broken-*` afterwards.
+- **`rollback.sh` helper:** `scripts/rollback.sh` installed to
+  `/usr/bin/rollback.sh` (in PATH). Must run while booted into snapshot overlay
+  (refuses otherwise); auto-detects snapshot number from `/proc/cmdline`
+  (`subvol="@snapshots/N/snapshot"`) or prompts from available snapshots or
+  accepts `N`; confirms typing `ROLLBACK` (or `--yes`; `--reboot` available);
+  mounts top-level root device (from last `root=` in cmdline or
+  `/dev/mapper/cryptroot`), moves `@` to `@.broken-<ts>`, creates writable
+  snapshot from `@snapshots/N/snapshot` as `@`, sync/unmount; keeps old root.
+  Also re-execs itself via sudo when run as normal user. QEMU tested: booted
+  snapshot, ran rollback.sh, rebooted normal entry with marker absent and root
+  rw; also tested refusal on normal boot.
 - Not yet decided: Secure Boot signing (Secure Boot off). Hardware tests on the
   laptop still pending.
 - Dev test artifacts live in ignored `build/` (Arch ISO, qcow2, screenshots).

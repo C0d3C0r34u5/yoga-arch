@@ -57,10 +57,37 @@ snapshot boots via OverlayFS: root looks `rw` but changes live in RAM and are
 lost on reboot; the snapshot itself is untouched. Enter your LUKS passphrase
 and log in as usual if you need to inspect the old state or perform a rollback.
 
-### Permanent rollback ("Arch way")
+### Permanent rollback (script)
 
-While booted into the snapshot you want to restore, make a writable snapshot of
-it as the new `@` root subvolume:
+Boot the snapshot you want from GRUB (**Arch Linux snapshots** → date →
+kernel/initramfs entry), then run:
+
+```bash
+rollback.sh
+```
+
+`rollback.sh` is installed in `/usr/bin` (source: `scripts/rollback.sh`). It:
+
+1. Checks that you are booted into a snapshot (OverlayFS root).
+2. Detects the booted snapshot number from `/proc/cmdline` (or asks you to pick
+   from the list if it cannot detect it; you can also pass a number:
+   `rollback.sh 1`).
+3. Asks you to type `ROLLBACK` (skip with `--yes`; add `--reboot` to reboot
+   automatically).
+4. Moves the current `@` to `@.broken-<timestamp>`, creates a read-write Btrfs
+   snapshot of `@snapshots/<N>/snapshot` as the new `@`, syncs and unmounts.
+
+Then reboot and choose the normal **Arch Linux** GRUB entry. The restored root
+is read-write (`findmnt /` shows `btrfs rw ... subvol=/@`; `btrfs property get
+/mnt/@ ro` = `false`). Delete the old `@.broken-*` once happy:
+
+```bash
+sudo mount /dev/mapper/cryptroot /mnt
+sudo btrfs subvolume delete /mnt/@.broken-*
+sudo umount /mnt
+```
+
+The manual equivalent if you ever need it:
 
 ```bash
 sudo mkdir -p /mnt
@@ -70,18 +97,6 @@ sudo btrfs subvolume snapshot /mnt/@snapshots/<N>/snapshot /mnt/@
 sync
 sudo umount /mnt
 sudo reboot
-```
-
-Replace `<N>` with the snapshot number (e.g. `1`; see `snapper list` or
-`/.snapshots/<N>/info.xml`). After reboot, boot the normal **Arch Linux** entry:
-the new `@` is read-write (`findmnt /` shows `btrfs rw ... subvol=/@` and
-`btrfs property get /mnt/@ ro` is `false`). Delete the old `@.broken-*`
-subvolume once you are happy:
-
-```bash
-sudo mount /dev/mapper/cryptroot /mnt
-sudo btrfs subvolume delete /mnt/@.broken-*
-sudo umount /mnt
 ```
 
 ## Desktop / theming

@@ -106,8 +106,9 @@ done
 rm -f "$TMP/nerd-font.zip"
 fc-cache -f >/dev/null 2>&1 || true
 
-log "Installing yoga-ai helper to /usr/bin/yoga-ai"
+log "Installing yoga-ai helper to /usr/bin/yoga-ai and rollback.sh to /usr/bin/rollback.sh"
 install -m 0755 "$REPO_ROOT/scripts/ai-helper.sh" /usr/bin/yoga-ai
+install -m 0755 "$REPO_ROOT/scripts/rollback.sh" /usr/bin/rollback.sh
 
 log "Installing paru (AUR helper, paru-bin) and Google Chrome (AUR google-chrome)"
 install -d -o "$USER_NAME" -g "$USER_GROUP" "$USER_HOME/.cache"

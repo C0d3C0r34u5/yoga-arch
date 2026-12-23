@@ -67,7 +67,8 @@ packages/pacman-minimal.txt  # curated package list
 config/apps.conf             # pinned OpenCode & Nerd Font versions/checksums
 scripts/install.sh           # installer run from the Arch live ISO
 scripts/post-install.sh      # theming, extensions, apps, AUR, Snapper/Flatpak setup
-scripts/ai-helper.sh         # yoga-ai helper source
+scripts/ai-helper.sh         # yoga-ai helper -> /usr/bin/yoga-ai
+scripts/rollback.sh          # snapshot rollback helper -> /usr/bin/rollback.sh
 files/rootfs/                # files installed into / (theming, prompt, configs)
 files/skel/                  # LazyVim starter -> /etc/skel
 ```
@@ -96,8 +97,9 @@ Optional flags: `--disk DEV`, `--hostname NAME`, `--username NAME`,
 `--timezone Europe/London`, `--yes`.
 
 Post-install runs automatically at the end of the installer (theming, extensions,
-OpenCode, Nerd Font, paru + Google Chrome from AUR, yoga-ai helper, colored
-prompt, Flatpak/Extension Manager preinstall, Snapper/grub-btrfs).
+OpenCode, Nerd Font, paru + Google Chrome from AUR, yoga-ai helper,
+rollback.sh helper, colored prompt, Flatpak/Extension Manager preinstall,
+Snapper/grub-btrfs).
 It can be re-run later as root with:
 `sudo ~/yoga-arch/scripts/post-install.sh --user brett`.
 
