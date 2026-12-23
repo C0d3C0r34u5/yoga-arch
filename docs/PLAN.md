@@ -43,6 +43,7 @@ Verified end-to-end:
 - **Media/codecs:** full GStreamer plugin stack + libav + VA/PipeWire plugins +
   OpenH264 + FFmpeg + DVD CSS + Showtime/mpv; image loaders WebP/HEIF/AVIF/JXL/
   RAW; `vainfo`/`vulkaninfo` included for hardware checks.
+- **Menu editor:** `alacarte` included to hide/show app launchers.
 - **Firewall:** `ufw` + `gufw` packages; UFW default deny incoming/allow
   outgoing, enabled via service/config; managed in GUI with GUFW or CLI.
 - **Laptop packages/groups:** `power-profiles-daemon` + `fwupd` added and

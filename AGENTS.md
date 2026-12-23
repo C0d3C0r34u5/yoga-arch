@@ -126,6 +126,9 @@ after that QEMU run and still need a fresh QEMU/hardware pass):
   `libdvdread`, `libdvdcss`, `showtime`, `mpv`; image loaders `gdk-pixbuf2`,
   `webp-pixbuf-loader`, `libwebp`, `libraw`, `imagemagick`, `libheif`,
   `libavif`, `libjxl`; `libva-utils`, `vulkan-tools` for `vainfo`/`vulkaninfo`.
+- **Menu editor:** `alacarte` included for hiding/unhiding application
+  launchers in the GNOME app grid / ArcMenu (writes reversible user overrides
+  in `~/.local/share/applications/`).
 - **Firewall:** packages `ufw` + `gufw` (GUI). Post-install sets `ufw default
   deny incoming`, `ufw default allow outgoing`, runs `ufw --force enable`,
   ensures `/etc/ufw/ufw.conf` `ENABLED=yes`, enables `ufw.service`. SSH is

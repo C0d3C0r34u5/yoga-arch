@@ -54,6 +54,7 @@ loupe
 gnome-disk-utility
 gnome-system-monitor
 gnome-tweaks
+alacarte
 gnome-backgrounds
 adwaita-icon-theme
 adw-gtk-theme

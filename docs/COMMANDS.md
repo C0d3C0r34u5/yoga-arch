@@ -113,6 +113,15 @@ Qt5/Qt6, folder/Files icons, Flatpak overrides, and Ptyxis defaults.
 GNOME extensions (system-wide): AppIndicator, ArcMenu, Caffeine, Dash to Panel,
 GSConnect (configure via Extension Manager or GSConnect preferences).
 
+Hide unwanted app launchers in the GNOME app grid / ArcMenu with Alacarte:
+
+```bash
+alacarte
+```
+
+Untick apps you don't want shown; overrides live in
+`~/.local/share/applications/` and are reversible.
+
 ## OpenCode / Neovim / AI
 
 ```bash
