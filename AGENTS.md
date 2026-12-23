@@ -42,9 +42,22 @@ The Fedora system works; this repo explores Arch Linux with the same goals.
 
 ## Current status
 
-- Repo scaffold created (README, AGENTS, docs/PLAN, draft package list).
-- Installer not built yet; next step is drafting/testing the Arch install flow
-  and post-install configuration in a QEMU VM.
+- Base installer `scripts/install.sh` written and **tested end-to-end in QEMU/KVM**
+  with Arch ISO 2026.12.01:
+  - GPT: 1 GiB EFI + LUKS2 (Argon2id) -> Btrfs subvolumes `@`, `@home`,
+    `@snapshots`, `@var_log`, `@var_cache_pacman`
+  - minimal GNOME packages from `packages/pacman-minimal.txt` (includes
+    `gnome-control-center`, `ptyxis`, `plymouth`, `gdm`, GNOME Software,
+    Flatpak, podman, distrobox, github-cli, grub-btrfs, snapper, snap-pac)
+  - GRUB UEFI (`--bootloader-id=GRUB` + `--removable` fallback)
+  - Plymouth graphical LUKS passphrase prompt (`plymouth` hook + `splash`)
+  - user in wheel with sudo, root locked, NetworkManager/gdm/sshd/timesyncd/fstrim enabled
+  - repo copied to `/home/<user>/yoga-arch`
+  - verified: Plymouth LUKS box -> GDM -> GNOME desktop -> SSH login
+  - QEMU tests use env `YOGA_LUKS_PASSPHRASE` / `YOGA_USER_PASSWORD` (never commit).
+- Post-install configuration (theming, Nerd Font, extensions, OpenCode pin,
+  Snapper/bootable snapshots, AI containers) is NOT built yet — next step.
+- Dev test artifacts live in ignored `build/` (Arch ISO, qcow2, screenshots).
 
 ## Planned layout
 

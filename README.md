@@ -15,27 +15,46 @@ Goals:
 
 ## Status
 
-Scaffold repository — installer and configuration are being built and tested in
-QEMU before installing on the laptop.
+Base installer works and has been tested end-to-end in QEMU/KVM:
 
-## Layout (planned)
+- UEFI GPT: 1 GiB EFI System Partition + LUKS2 container (Argon2id)
+- Btrfs subvolumes (`@`, `@home`, `@snapshots`, `@var_log`, `@var_cache_pacman`)
+- Minimal GNOME (curated packages, not the full `gnome` group), GDM, Ptyxis,
+  GNOME Settings (`gnome-control-center`), GNOME Software + Flatpak
+- Plymouth graphical LUKS passphrase prompt on boot (plus console fallback)
+- GRUB UEFI (normal NVRAM entry + removable fallback `/boot/EFI/BOOT/BOOTX64.EFI`)
+- Podman, Distrobox, GitHub CLI, `git`, OpenSSH, NetworkManager
+- Admin user in `wheel` with sudo; root locked; repo copied to `~/yoga-arch`
+
+Post-install configuration (theming daemon, Nerd Font, extensions, OpenCode
+pin, Snapper/bootable snapshots, pinned AI containers) is next.
+
+## Layout
 
 ```
-docs/PLAN.md                 # architecture and decisions
-packages/pacman-minimal.txt  # draft package list
-scripts/                     # install/bootstrap and post-install scripts
+docs/PLAN.md                 # architecture, decisions and test notes
+packages/pacman-minimal.txt  # curated package list
+scripts/install.sh           # installer run from the Arch live ISO
 ```
 
 ## Installing from the Arch ISO
 
-Boot the Arch Linux live ISO, connect to the network, then clone this repo and
-run the installer once it is available:
+Boot the Arch Linux live ISO in **UEFI mode**, connect to the network, then:
 
 ```bash
 pacman -Sy --needed git
 git clone https://github.com/C0d3C0r34u5/yoga-arch.git ~/yoga-arch
 cd ~/yoga-arch
-./scripts/install.sh   # placeholder until installer is built
+sudo ./scripts/install.sh --disk /dev/nvme0n1 --hostname yoga --username brett
 ```
+
+The installer asks for the LUKS passphrase and user password, requires typing
+`ERASE` to confirm the target disk (unless `--yes`), and erases only the
+`--disk` you specify. Reboot and remove the install media; you will get a
+graphical Plymouth prompt for the LUKS passphrase, then GDM login.
+
+Optional flags: `--timezone Europe/London`, `--yes`.
+For automated QEMU tests only, `YOGA_LUKS_PASSPHRASE` and `YOGA_USER_PASSWORD`
+may be set instead of interactive prompts (never commit secrets).
 
 This repo is public and contains no secrets/credentials.

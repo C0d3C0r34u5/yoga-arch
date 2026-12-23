@@ -6,11 +6,22 @@ linux
 linux-firmware
 amd-ucode
 btrfs-progs
+cryptsetup
+dosfstools
+efibootmgr
+grub
+plymouth
 networkmanager
 sudo
 git
 curl
 openssh
+github-cli
+# Snapshot / rollback
+snapper
+snap-pac
+grub-btrfs
+inotify-tools
 # GNOME minimal desktop
 gnome-shell
 gnome-session
@@ -32,7 +43,7 @@ gnome-disk-utility
 gnome-system-monitor
 gnome-tweaks
 gnome-backgrounds
-adw-gtk3
+adw-gtk-theme
 # Audio / session
 pipewire
 pipewire-pulse
@@ -50,4 +61,3 @@ qt6ct
 ffmpeg
 mesa
 vulkan-radeon
-libva-mesa-driver

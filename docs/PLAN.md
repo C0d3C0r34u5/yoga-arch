@@ -13,7 +13,7 @@ LUKS encryption on the root disk. Secure Boot currently off.
    pacman -Sy --needed git
    git clone https://github.com/C0d3C0r34u5/yoga-arch.git ~/yoga-arch
    ```
-3. Run the scripted installer (to be built and tested in QEMU):
+3. Run the scripted installer (`scripts/install.sh --disk /dev/nvme0n1`; tested in QEMU):
    - Partition disk (LUKS2 container + Btrfs inside)
    - Btrfs subvolumes: `@`, `@home`, `@snapshots`, `@var_log`, `@var_cache_pacman`
    - `pacstrap` minimal base + GNOME stack
@@ -21,6 +21,21 @@ LUKS encryption on the root disk. Secure Boot currently off.
    - Create user, set LUKS/user passwords interactively (never in repo)
    - First-boot setup: Snapper/snap-pac + bootable snapshots, theming,
      extensions, podman/distrobox, opencode, Flatpak remotes/apps
+
+## Test status (QEMU/KVM, Arch ISO 2026.12.01)
+
+Verified end-to-end:
+- Install from Arch live ISO via `scripts/install.sh` (packages, LUKS2, Btrfs
+  subvolumes, GRUB UEFI, user/sudo, services, repo copy)
+- Boot installed disk with LUKS passphrase via **Plymouth graphical prompt**
+- GDM login -> minimal GNOME desktop; SSH login; `gnome-control-center`,
+  `ptyxis`, `gnome-shell`, `gdm`, `podman`, `distrobox`, `github-cli`,
+  `grub-btrfs`, `snapper`, `snap-pac` present/installed
+- Removable fallback path boots even with fresh/empty UEFI NVRAM variables
+- `grub-btrfs` hook runs at grub-mkconfig (no snapshots yet)
+
+Next: post-install script (Snapper config, theming, extensions, OpenCode,
+Nerd Font, Flatpaks, AI containers) and re-test.
 
 ## Desktop (minimal GNOME)
 
