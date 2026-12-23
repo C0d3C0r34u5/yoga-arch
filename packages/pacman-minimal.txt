@@ -76,16 +76,35 @@ ripgrep
 fd
 lazygit
 unzip
-# Theming/media
+# Video / codecs / GStreamer stack
+gstreamer
+gst-plugins-base
+gst-plugins-good
+gst-plugins-bad
+gst-plugins-ugly
+gst-libav
+gst-plugin-va
+gst-plugin-pipewire
+openh264
+ffmpeg
+libdvdread
+libdvdcss
+showtime
+mpv
+# Images / graphics / hardware acceleration testing
 python-gobject
 python-pillow
 gdk-pixbuf2
+webp-pixbuf-loader
+libwebp
+libraw
 imagemagick
 libheif
 libavif
 libjxl
 qt5ct
 qt6ct
-ffmpeg
 mesa
 vulkan-radeon
+libva-utils
+vulkan-tools

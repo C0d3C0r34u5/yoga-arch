@@ -40,6 +40,9 @@ Verified end-to-end:
 - **AUR:** `paru-bin 2.2.1` bootstrapped as user; `paru -S google-chrome`
   installed AUR `google-chrome 159.0.8154.112` (`google-chrome-stable --version`
   works); temporary NOPASSWD sudoers rule for the install user removed after
+- **Media/codecs:** full GStreamer plugin stack + libav + VA/PipeWire plugins +
+  OpenH264 + FFmpeg + DVD CSS + Showtime/mpv; image loaders WebP/HEIF/AVIF/JXL/
+  RAW; `vainfo`/`vulkaninfo` included for hardware checks.
 - **Firewall:** `ufw` + `gufw` packages; UFW default deny incoming/allow
   outgoing, enabled via service/config; managed in GUI with GUFW or CLI.
 - **Laptop packages/groups:** `power-profiles-daemon` + `fwupd` added and

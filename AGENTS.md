@@ -76,6 +76,11 @@ Arch ISO 2026.12.01/UEFI (latest test disk `arch-test5`):
   `Wallpaper-Folders-blue-v2`, accent blue; GSConnect daemon running), `opencode
   v2.6.6` works, Extension Manager installed by first-boot service, snap-pac
   created pre/post snapshots on pacman install, `grub-mkconfig` found snapshots.
+- **Media/codecs:** packages `gstreamer`, `gst-plugins-{base,good,bad,ugly}`,
+  `gst-libav`, `gst-plugin-va`, `gst-plugin-pipewire`, `openh264`, `ffmpeg`,
+  `libdvdread`, `libdvdcss`, `showtime`, `mpv`; image loaders `gdk-pixbuf2`,
+  `webp-pixbuf-loader`, `libwebp`, `libraw`, `imagemagick`, `libheif`,
+  `libavif`, `libjxl`; `libva-utils`, `vulkan-tools` for `vainfo`/`vulkaninfo`.
 - **Firewall:** packages `ufw` + `gufw` (GUI). Post-install sets `ufw default
   deny incoming`, `ufw default allow outgoing`, runs `ufw --force enable`,
   ensures `/etc/ufw/ufw.conf` `ENABLED=yes`, enables `ufw.service`. SSH is

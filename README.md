@@ -32,6 +32,11 @@ Installer + post-install setup work and have been tested end-to-end in QEMU/KVM
   for GPU/container device access
 - **Firewall:** **UFW** + **GUFW** GUI (`gufw`), default deny incoming / allow
   outgoing, ufw.service enabled
+- **Media/codecs out of the box:** full GStreamer stack (`base/good/bad/ugly`,
+  `gst-libav`, VA plugin, PipeWire plugin, OpenH264), FFmpeg, DVD CSS
+  (`libdvdcss`), **Showtime** video player + **mpv**, VA-API via Mesa
+  (`vulkan-radeon`, `libva-utils`, `vulkan-tools`), image loaders for
+  WebP/HEIF/AVIF/JXL/RAW + `imagemagick`/`python-pillow`
 - **Plymouth graphical LUKS passphrase prompt** on boot (plus console fallback)
 - **GRUB UEFI** with normal NVRAM entry + removable fallback
   (`/boot/EFI/BOOT/BOOTX64.EFI`)

@@ -147,6 +147,21 @@ terminals need a Nerd Font selected. Test/preview:
 bash -ic 'printf "%s\n" "${PS1@P}"'
 ```
 
+## Video / codecs / images
+
+Installed for out-of-box playback: Showtime (GNOME video player), mpv, full
+GStreamer plugin stack (base/good/bad/ugly, libav, VA, PipeWire, OpenH264),
+FFmpeg, DVD CSS (`libdvdcss`), Mesa VA-API + Vulkan RADV, and image loaders
+(WebP/HEIF/AVIF/JXL/RAW).
+
+```bash
+showtime video.mp4          # GUI player (or double-click a video)
+mpv video.mp4               # CLI player
+vainfo                      # check VA-API acceleration
+vulkaninfo --summary        # check Vulkan/RADV
+ffmpeg -codecs | head
+```
+
 ## Firewall (UFW / GUFW)
 
 UFW is enabled with default deny incoming / allow outgoing. GUFW is the GUI
