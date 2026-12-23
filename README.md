@@ -115,6 +115,13 @@ It can be re-run later as root with:
 
 This repo is public and contains no secrets/credentials.
 
+## Project memory
+
+For OpenCode/AI agents, `AGENTS.md` contains the full project context and a
+fresh-session quick reference; `docs/COMMANDS.md` is the human command cheat
+sheet and `docs/AI.md` documents `yoga-ai`. When you clone/pull this repo on the
+new laptop, start OpenCode in `~/yoga-arch`.
+
 ## Updates and maintenance
 
 ```bash

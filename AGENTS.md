@@ -18,6 +18,48 @@ This is an alternative to the existing Fedora Silverblue bootc image
 (`~/Projects/yoga-silverblue`, https://github.com/C0d3C0r34u5/yoga-silverblue).
 The Fedora system works; this repo explores Arch Linux with the same goals.
 
+## Fresh-session quick reference (installed laptop)
+
+If OpenCode is started on the installed laptop, read this file, `README.md`,
+`docs/COMMANDS.md`, and `docs/AI.md`. The repo is copied to
+`~/yoga-arch` by the installer.
+
+- **Install (from Arch ISO, UEFI, network):**
+  ```bash
+  pacman -Sy --needed git
+  git clone https://github.com/C0d3C0r34u5/yoga-arch.git ~/yoga-arch
+  cd ~/yoga-arch
+  sudo ./scripts/install.sh
+  ```
+  Prompts: pick disk (or `--disk /dev/nvme0n1`), type `ERASE`, LUKS passphrase
+  twice, user password twice. Optional flags `--hostname`, `--username`,
+  `--timezone`. Post-install runs automatically inside arch-chroot.
+- **Passwords:** LUKS passphrase is prompted first; user password later; root
+  is locked and sudo uses the user password. Never commit secrets.
+- **Normal use:** `sudo pacman -Syu` (snap-pac snapshots automatically),
+  reboot; GNOME Software/Flatpak; `paru -Syu` (AUR Chrome updates);
+  `powerprofilesctl`, `fwupdmgr`, `gufw`/`ufw`; Showtime/mpv playback;
+  `opencode`, `nvim`.
+- **Helpers in `/usr/bin`:** `yoga-ai` (see `docs/AI.md`), `rollback.sh`
+  (snapshot rollback; must be run booted into a GRUB snapshot; tests/refuses on
+  normal boot). `paru` in `/usr/bin`, Chrome launcher
+  `/usr/bin/google-chrome-stable`.
+- **Re-run config after `git pull`:** `sudo ~/yoga-arch/scripts/post-install.sh --user brett`.
+  Package-list changes (`packages/pacman-minimal.txt`) are only applied by a
+  fresh installer run or manual `sudo pacman -S ...`; post-install does not
+  install pacman packages beyond its pinned/AUR steps.
+- **Snapshot rollback:** GRUB -> `Arch Linux snapshots` -> date submenu ->
+  `vmlinuz-linux & initramfs-linux.img`; log in, run `rollback.sh`, reboot
+  normal Arch entry. Manual equivalent in `docs/COMMANDS.md`.
+- **Firewall:** UFW enabled default deny incoming/allow outgoing. SSH is
+  installed but blocked until `sudo ufw allow ssh` or a GUFW rule.
+- **VM testing notes:** in QEMU power-profiles-daemon only shows balanced +
+  power-saver (no real CPU power hardware); virt-manager UEFI needs Secure Boot
+  **off** (`OVMF_CODE_4M.qcow2`) for unsigned Arch ISO.
+- **Known pending:** bare-metal hardware validation on the Lenovo Yoga Pro 14
+  ASP9 (Wi-Fi/Bluetooth, suspend, audio, VA-API, GPU containers, firmware
+  updates); Secure Boot signing deferred (currently off).
+
 ## Requirements / goals
 
 - Installable from the Arch Linux live ISO by cloning this public repo and
@@ -43,7 +85,10 @@ The Fedora system works; this repo explores Arch Linux with the same goals.
 ## Current status
 
 Installer + post-install are built and **tested end-to-end in QEMU/KVM** with
-Arch ISO 2026.12.01/UEFI (latest test disk `arch-test5`):
+Arch ISO 2026.12.01/UEFI (latest full install/rollback test was `arch-test9`,
+which verified paru/Chrome, yoga-ai, prompt, snapshot boot + rollback.sh; UFW,
+power-profiles/fwupd, and the expanded media/codecs package list were added
+after that QEMU run and still need a fresh QEMU/hardware pass):
 
 - `scripts/install.sh`:
   - optional interactive disk picker (lists disks with model/size/transport/
@@ -133,9 +178,20 @@ Arch ISO 2026.12.01/UEFI (latest test disk `arch-test5`):
   Also re-execs itself via sudo when run as normal user. QEMU tested: booted
   snapshot, ran rollback.sh, rebooted normal entry with marker absent and root
   rw; also tested refusal on normal boot.
+- **Firewall:** packages `ufw` + `gufw`; post-install sets deny incoming/allow
+  outgoing, enables UFW and `/etc/ufw/ufw.conf` `ENABLED=yes`; SSH blocked
+  inbound until allowed.
+- **Power/firmware:** `power-profiles-daemon` + `fwupd` packages/services;
+  `powerprofilesctl`, `fwupdmgr` documented in `docs/COMMANDS.md`.
+- **Media/codecs:** full GStreamer stack + libav/VA/PipeWire/OpenH264, FFmpeg,
+  DVD CSS, Showtime + mpv, WebP/HEIF/AVIF/JXL/RAW image loaders, ImageMagick/
+  Pillow, libva-utils/vulkan-tools. `packages/pacman-minimal.txt` is the source
+  of truth for fresh installs; existing installs need manual pacman for newly
+  added packages.
 - Not yet decided: Secure Boot signing (Secure Boot off). Hardware tests on the
   laptop still pending.
-- Dev test artifacts live in ignored `build/` (Arch ISO, qcow2, screenshots).
+- Dev test artifacts cleaned; only the Arch ISO + extracted kernel/initrd remain
+  in ignored `build/` for future tests.
 
 ## Repo layout
 
