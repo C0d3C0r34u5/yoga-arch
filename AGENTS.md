@@ -42,35 +42,53 @@ The Fedora system works; this repo explores Arch Linux with the same goals.
 
 ## Current status
 
-- Base installer `scripts/install.sh` written and **tested end-to-end in QEMU/KVM**
-  with Arch ISO 2026.12.01:
+Installer + post-install are built and **tested end-to-end in QEMU/KVM** with
+Arch ISO 2026.12.01/UEFI (latest test disk `arch-test5`):
+
+- `scripts/install.sh`:
+  - optional interactive disk picker (lists disks with model/size/transport/
+    hotplug, filters loop/sr/zram/ram/fd + read-only ISO); `--disk DEV` skips it
   - GPT: 1 GiB EFI + LUKS2 (Argon2id) -> Btrfs subvolumes `@`, `@home`,
     `@snapshots`, `@var_log`, `@var_cache_pacman`
-  - minimal GNOME packages from `packages/pacman-minimal.txt` (includes
-    `gnome-control-center`, `ptyxis`, `plymouth`, `gdm`, GNOME Software,
-    Flatpak, podman, distrobox, github-cli, grub-btrfs, snapper, snap-pac)
+  - minimal GNOME packages from `packages/pacman-minimal.txt` (not full gnome group)
   - GRUB UEFI (`--bootloader-id=GRUB` + `--removable` fallback)
   - Plymouth graphical LUKS passphrase prompt (`plymouth` hook + `splash`)
-  - user in wheel with sudo, root locked, NetworkManager/gdm/sshd/timesyncd/fstrim enabled
-  - repo copied to `/home/<user>/yoga-arch`
-  - verified: Plymouth LUKS box -> GDM -> GNOME desktop -> SSH login
-  - QEMU tests use env `YOGA_LUKS_PASSPHRASE` / `YOGA_USER_PASSWORD` (never commit).
-  - `--disk` is optional interactively: omitting it lists detected disks
-    (NAME/SIZE/MODEL/TRAN/HOTPLUG, excludes loop/sr/zram/ram/fd and read-only ISO devices) and prompts for a
-    numbered choice; `--disk DEV` skips the picker. Non-interactive runs require
-    `--disk`.
-- Post-install configuration (theming, Nerd Font, extensions, OpenCode pin,
-  Snapper/bootable snapshots, AI containers) is NOT built yet — next step.
+  - user in wheel with sudo, root locked; NetworkManager/gdm/sshd/timesyncd/fstrim enabled
+  - copies repo to `/home/<user>/yoga-arch`; runs `scripts/post-install.sh` in chroot
+  - QEMU tests use env `YOGA_LUKS_PASSPHRASE` / `YOGA_USER_PASSWORD` (never commit)
+- `scripts/post-install.sh` (also re-runnable on installed system):
+  - installs `files/rootfs/` (tar with forced owner 0:0 + readable perms) and
+    `files/skel/`; copies LazyVim starter to `/etc/skel` and user `~/.config/nvim`
+    with correct user ownership
+  - pinned OpenCode `v2.6.6` (`/usr/bin/opencode`) and JetBrainsMono Nerd Font
+    `v3.5.1` from `config/apps.conf` (SHA256 verified)
+  - rootfs includes ported theming service (`wallpaper-theme-sync`), Ptyxis dconf
+    font, 5 GNOME extensions (AppIndicator, ArcMenu, Caffeine, Dash to Panel,
+    GSConnect + fixed system paths/schema/D-Bus/desktop/icons/firewalld),
+    dconf profile `user-db:user + system-db:local`, Flathub remote file and
+    first-boot `flatpak-preinstall.service` for ExtensionManager
+  - Snapper root config (`/etc/snapper/configs/root`), `/etc/conf.d/snapper`
+    `SNAPPER_CONFIGS="root"`, `snap-pac` pre/post hooks, `grub-btrfsd`/cleanup
+    timers, GRUB refresh
+- Verified in QEMU: Plymouth prompt -> GDM -> GNOME desktop all extensions loaded
+  (Dash to Panel + ArcMenu visible; theming gtk-theme `adw-gtk3`, icon theme
+  `Wallpaper-Folders-blue-v2`, accent blue; GSConnect daemon running), `opencode
+  v2.6.6` works, Extension Manager installed by first-boot service, snap-pac
+  created pre/post snapshots on pacman install, `grub-mkconfig` found snapshots.
+- Not yet built/decided: Google Chrome, AI Distrobox helper script, Secure Boot.
 - Dev test artifacts live in ignored `build/` (Arch ISO, qcow2, screenshots).
 
-## Planned layout
+## Repo layout
 
 ```
 docs/PLAN.md                  # design/plan/decisions
-packages/pacman-minimal.txt   # draft minimal GNOME package list
-scripts/install.sh            # installer run from Arch live ISO (planned)
-scripts/post-install.sh       # desktop/theming/dev setup (planned)
-configs/                      # dconf, systemd units, theming files (planned)
+docs/COMMANDS.md              # command cheat sheet
+packages/pacman-minimal.txt   # curated minimal GNOME package list
+config/apps.conf              # pinned OpenCode/Nerd Font versions+sha256
+scripts/install.sh            # installer run from Arch live ISO
+scripts/post-install.sh       # theming/extensions/apps/Snapper setup
+files/rootfs/                 # files installed to / (theming, extensions, dconf, services)
+files/skel/                   # LazyVim starter -> /etc/skel
 ```
 
 ## Decisions so far
@@ -86,3 +104,29 @@ configs/                      # dconf, systemd units, theming files (planned)
 - Dev/AI: podman, distrobox, pinned opencode binary; AI stacks in containers.
 - Test approach: QEMU/KVM VM first (like yoga-silverblue), verify via screenshots
   and/or SSH, then document bare-metal install from Arch ISO.
+
+
+## Arch-specific gotchas discovered
+
+- **Do not `cp -a` repo rootfs to `/`**: it copies the repo owner onto `/`,
+  `/etc`, `/usr` (breaks systemd-tmpfiles, sudo/setuid, etc). Use
+  `tar -C files/rootfs --owner=0 --group=0 --numeric-owner -cf - . | tar -C / --numeric-owner -xpf -`.
+  Keep repo files world-readable (644/755); files mode 600 caused GNOME Shell
+  extension metadata Permission denied.
+- **Arch `/` mode is 0555 root:root** via `/usr/lib/tmpfiles.d/root.conf`; leave it.
+- **`/etc/conf.d/snapper`** ships `SNAPPER_CONFIGS=""`; must set `"root"` so
+  `snap-pac` hooks snapshot; `snapperd` D-Bus service is static/activated and
+  caches configs until restart. Snapper config template lives at
+  `/usr/share/snapper/config-templates/default` (not `/etc/snapper/...`).
+- **Extension deps**: `gnome-menus` provides GMenu typelib for ArcMenu;
+  `evolution-data-server` provides libecal for gnome-shell calendar-server.
+- **Plymouth graphical LUKS prompt**: include `plymouth` hook after `udev` in
+  HOOKS and `splash` in `GRUB_CMDLINE_LINUX_DEFAULT`.
+- **UEFI VM/NVRAM**: run `grub-install ... --removable` as well as normal so
+  fresh/empty OVMF vars still boot via `/boot/EFI/BOOT/BOOTX64.EFI`.
+- **QEMU test recipe**: extract `arch/boot/x86_64/{vmlinuz-linux,initramfs-linux.img}`
+  from Arch ISO, boot with `-kernel/-initrd -append "archisobasedir=arch
+  archisosearchuuid=2026-12-01-16-10-24-00 console=tty0 console=ttyS0,115200"`,
+  attach ISO as virtio-blk readonly (sr0 wasn't detected), serial socket + monitor
+  socket (`sendkey`/`screendump`); for installed boot use OVMF_CODE/VARS pflash
+  + hostfwd for SSH. Test creds only in QEMU, never repo.

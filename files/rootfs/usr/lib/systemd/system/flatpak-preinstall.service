@@ -1,0 +1,15 @@
+[Unit]
+Description=Preinstall system Flatpaks declared in /usr/share/flatpak/preinstall.d
+Wants=network-online.target
+After=network-online.target flatpak-system-helper.service
+ConditionPathExists=/usr/share/flatpak/preinstall.d
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/flatpak preinstall -y --noninteractive
+Restart=on-failure
+RestartSec=30
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target

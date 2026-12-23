@@ -1,0 +1,825 @@
+#!/usr/bin/python3
+"""Keep GNOME light/dark theme, accent color, folder icon colors and Qt palettes
+in sync with the active wallpaper.
+
+Usage:
+  wallpaper-theme-sync            run as a daemon (watches GSettings)
+  wallpaper-theme-sync --once     apply once and exit
+  wallpaper-theme-sync --status   show current state and exit
+"""
+
+import argparse
+import colorsys
+import io
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import traceback
+import warnings
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+import gi
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+HOME = Path.home()
+CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
+DATA_HOME = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local" / "share"))
+CACHE_HOME = Path(os.environ.get("XDG_CACHE_HOME", HOME / ".cache"))
+
+ICON_ROOT = DATA_HOME / "icons"
+ICON_THEME_VERSION = "v2"
+ICON_THEME_PREFIX = "Wallpaper-Folders-"
+ADWAITA_ICON_DIR = Path("/usr/share/icons/Adwaita")
+ACCENT_CACHE = CACHE_HOME / "wallpaper-theme-sync" / "accent-cache.json"
+ENV_FILE = Path("/etc/environment.d/90-wallpaper-theming.conf")
+
+# Canonical colors exposed by org.gnome.desktop.interface accent-color
+# (queried through the XDG Settings portal).
+ACCENTS = {
+    "blue": "#3584e4",
+    "teal": "#2190a4",
+    "green": "#3a944a",
+    "yellow": "#c88800",
+    "orange": "#ed5b00",
+    "red": "#e62d42",
+    "pink": "#d56199",
+    "purple": "#9141ac",
+    "slate": "#6f8396",
+}
+
+# ---------------------------------------------------------------------------
+# Color helpers
+# ---------------------------------------------------------------------------
+
+
+def hex_to_rgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i : i + 2], 16) for i in (0, 2, 4))
+
+
+def rgb_to_hex(rgb):
+    return "#%02x%02x%02x" % tuple(max(0, min(255, round(c))) for c in rgb)
+
+
+def mix(h1, h2, t):
+    """Blend two hex colors in sRGB, t=0 -> h1, t=1 -> h2."""
+    a = hex_to_rgb(h1)
+    b = hex_to_rgb(h2)
+    return rgb_to_hex(tuple(a[i] + (b[i] - a[i]) * t for i in range(3)))
+
+
+def hex_to_hls(h):
+    r, g, b = (c / 255.0 for c in hex_to_rgb(h))
+    return colorsys.rgb_to_hls(r, g, b)
+
+
+def rgb_to_hls(rgb):
+    return colorsys.rgb_to_hls(rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0)
+
+
+def srgb_to_linear(c):
+    c = c / 255.0
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def rgb_to_oklab(rgb):
+    r, g, b = (srgb_to_linear(x) for x in rgb)
+    l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
+    m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b
+    s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b
+    l_ = l ** (1 / 3) if l > 0 else 0.0
+    m_ = m ** (1 / 3) if m > 0 else 0.0
+    s_ = s ** (1 / 3) if s > 0 else 0.0
+    L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_
+    a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_
+    b_ = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
+    return L, a, b_
+
+
+def rgb_to_oklch(rgb):
+    L, a, b = rgb_to_oklab(rgb)
+    return L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
+
+
+ACCENT_OKLCH = {k: rgb_to_oklch(hex_to_rgb(v)) for k, v in ACCENTS.items()}
+
+
+def nearest_accent(rgb):
+    L, C, h = rgb_to_oklch(rgb)
+    if C < 0.012:
+        return "slate"
+    best = None
+    for name, (L2, C2, h2) in ACCENT_OKLCH.items():
+        dh = abs(h - h2)
+        dh = min(dh, 360 - dh)
+        d = (dh / 360.0 * 3.0) ** 2 + ((C - C2) * 0.8) ** 2 + ((L - L2) * 0.35) ** 2
+        if best is None or d < best[0]:
+            best = (d, name)
+    return best[1]
+
+
+# ---------------------------------------------------------------------------
+# Wallpaper accent extraction
+# ---------------------------------------------------------------------------
+
+
+def uri_to_path(uri):
+    if not uri:
+        return None
+    if uri.startswith("file://"):
+        return Path(unquote(urlparse(uri).path))
+    if uri.startswith("/"):
+        return Path(uri)
+    return None
+
+
+def resolve_wallpaper(dark):
+    bg = Gio.Settings.new("org.gnome.desktop.background")
+    light_uri = bg.get_string("picture-uri")
+    dark_uri = bg.get_string("picture-uri-dark")
+    uri = dark_uri if (dark and dark_uri) else light_uri
+    path = uri_to_path(uri)
+    if path is None or not path.exists():
+        return None
+    if path.suffix.lower() == ".xml":
+        try:
+            root = ET.parse(path).getroot()
+            for wp in root.findall("wallpaper"):
+                fn_dark = wp.findtext("filename-dark")
+                fn_light = wp.findtext("filename")
+                fn = fn_dark if (dark and fn_dark) else fn_light
+                if not fn:
+                    fn = fn_dark or fn_light
+                if fn:
+                    p = Path(fn)
+                    if not p.is_absolute():
+                        p = path.parent / p
+                    if p.exists():
+                        return p
+        except Exception:
+            return None
+    return path
+
+
+def _load_image(path, size=160):
+    from PIL import Image
+
+    im = None
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        try:
+            im = Image.open(path)
+            im = im.convert("RGB")
+        except Exception:
+            im = None
+
+    if im is None:
+        # GdkPixbuf has glycin/libheif loaders (HEIC/AVIF/JXL, etc.) that
+        # Pillow and ImageMagick may lack.
+        try:
+            gi.require_version("GdkPixbuf", "2.0")
+            from gi.repository import GdkPixbuf
+
+            pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), size, size, True)
+            w, h = pb.get_width(), pb.get_height()
+            rowstride = pb.get_rowstride()
+            mode = "RGBA" if pb.get_has_alpha() else "RGB"
+            data = pb.get_pixels()
+            im = Image.frombuffer(mode, (w, h), data, "raw", mode, rowstride, 1).convert("RGB")
+        except Exception:
+            im = None
+
+    if im is None:
+        magick = shutil.which("magick") or shutil.which("convert")
+        if not magick:
+            raise RuntimeError("Pillow/GdkPixbuf cannot read image and ImageMagick is unavailable")
+        proc = subprocess.run(
+            [magick, f"{path}[0]", "-resize", f"{size}x{size}", "png:-"],
+            capture_output=True,
+            timeout=30,
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(proc.stderr.decode("utf-8", "replace")[:200])
+        im = Image.open(io.BytesIO(proc.stdout)).convert("RGB")
+    if max(im.size) > size:
+        im.thumbnail((size, size))
+    return im
+
+
+def _read_cache():
+    try:
+        return json.loads(ACCENT_CACHE.read_text())
+    except Exception:
+        return {}
+
+
+def _write_cache(cache):
+    ACCENT_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    if len(cache) > 200:
+        items = sorted(cache.items(), key=lambda kv: kv[1].get("ts", 0))[-100:]
+        cache = dict(items)
+    tmp = ACCENT_CACHE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(cache, indent=1))
+    os.replace(tmp, ACCENT_CACHE)
+
+
+def analyze_wallpaper(path):
+    """Return {'accent': name, 'sample': hex} for an image, using a cache."""
+    path = Path(path)
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    key = f"{path}|{st.st_mtime_ns}|{st.st_size}"
+    cache = _read_cache()
+    if key in cache:
+        return cache[key]
+
+    from PIL import Image
+
+    im = _load_image(path, 160)
+    q = im.quantize(colors=32, method=Image.Quantize.MEDIANCUT)
+    palette = q.getpalette()
+    scored = []
+    for count, idx in q.getcolors():
+        r, g, b = palette[idx * 3 : idx * 3 + 3]
+        L, C, h = rgb_to_oklch((r, g, b))
+        if C < 0.022 or L < 0.18 or L > 0.93:
+            continue
+        score = count * (C ** 1.6) * (0.35 + 0.65 * L)
+        scored.append((score, (r, g, b)))
+    if scored:
+        scored.sort(key=lambda x: x[0], reverse=True)
+        sample = scored[0][1]
+        accent = nearest_accent(sample)
+        result = {"accent": accent, "sample": rgb_to_hex(sample), "ts": time.time()}
+    else:
+        result = {"accent": "slate", "sample": "#808080", "ts": time.time()}
+    cache[key] = result
+    _write_cache(cache)
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Folder icon theme generation
+# ---------------------------------------------------------------------------
+
+
+def _accent_color_mapper(accent_hex):
+    h_t, l_t, s_t = hex_to_hls(accent_hex)
+    main_l = max(0.52, min(0.72, l_t + 0.10))
+    base_l = 0.65
+
+    def map_rgb(rgb):
+        h, l, s = rgb_to_hls(rgb)
+        hd = h * 360
+        if 195 <= hd <= 250 and s >= 0.08:
+            ns = max(0.0, min(1.0, s_t * (s / 0.77)))
+            nl = max(0.05, min(0.97, main_l + (l - base_l) * 0.92))
+            r, g, b = colorsys.hls_to_rgb(h_t, nl, ns)
+            return (round(r * 255), round(g * 255), round(b * 255))
+        return rgb
+
+    return map_rgb
+
+
+def _recolor_svg(text, mapper):
+    cache = {}
+
+    def repl(m):
+        key = m.group(0).lower()
+        if key not in cache:
+            cache[key] = "#%02x%02x%02x" % mapper(hex_to_rgb(key))
+        return cache[key]
+
+    return re.sub(r"#[0-9a-fA-F]{6}", repl, text)
+
+
+def _icon_theme_name(accent):
+    # Versioned so changes to the generated theme force GTK/GNOME Shell to
+    # reload it (gsettings only emits a change when the theme name changes).
+    return f"{ICON_THEME_PREFIX}{accent}-{ICON_THEME_VERSION}"
+
+
+def ensure_icon_theme(accent):
+    """Build (or reuse) the Adwaita-derived folder theme for this accent."""
+    name = _icon_theme_name(accent)
+    theme_dir = ICON_ROOT / name
+    marker = theme_dir / ".wallpaper-theme-sync"
+    want = f"{ICON_THEME_VERSION}:{accent}"
+    if marker.exists() and marker.read_text().strip() == want:
+        return name
+    if not ADWAITA_ICON_DIR.exists():
+        return name
+
+    from PIL import Image
+
+    mapper = _accent_color_mapper(ACCENTS[accent])
+    tmp = ICON_ROOT / f".{name}.tmp-{os.getpid()}"
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    for sub in ("scalable/places", "scalable/status", "scalable/apps", "16x16/places"):
+        (tmp / sub).mkdir(parents=True, exist_ok=True)
+
+    # Full-color SVG folder icons
+    places = ADWAITA_ICON_DIR / "scalable" / "places"
+    for src in sorted(places.glob("*.svg")):
+        if src.name.startswith("folder") or src.name in ("user-desktop.svg", "user-home.svg"):
+            txt = src.read_text(errors="replace")
+            (tmp / "scalable" / "places" / src.name).write_text(_recolor_svg(txt, mapper))
+
+    status = ADWAITA_ICON_DIR / "scalable" / "status" / "folder-open.svg"
+    if status.exists():
+        txt = status.read_text(errors="replace")
+        (tmp / "scalable" / "status" / "folder-open.svg").write_text(_recolor_svg(txt, mapper))
+
+    # Recolor the Files (Nautilus) application icon so the dock/overview icon
+    # matches the wallpaper accent as well.
+    nautilus_icon = Path("/usr/share/icons/hicolor/scalable/apps/org.gnome.Nautilus.svg")
+    if nautilus_icon.exists():
+        txt = nautilus_icon.read_text(errors="replace")
+        (tmp / "scalable" / "apps" / "org.gnome.Nautilus.svg").write_text(_recolor_svg(txt, mapper))
+
+    # 16x16 PNG fallbacks
+    png_dir = ADWAITA_ICON_DIR / "16x16" / "places"
+    for src in sorted(png_dir.glob("*.png")):
+        if not (src.name.startswith("folder") or src.name in ("user-desktop.png", "user-home.png")):
+            continue
+        im = Image.open(src).convert("RGBA")
+        px = im.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                r, g, b, a = px[x, y]
+                if a:
+                    nr, ng, nb = mapper((r, g, b))
+                    px[x, y] = (nr, ng, nb, a)
+        im.save(tmp / "16x16" / "places" / src.name)
+
+    (tmp / "index.theme").write_text(
+        f"""[Icon Theme]
+Name=Wallpaper-Folders ({accent})
+Comment=Adwaita folder icons tinted to the wallpaper accent color
+Inherits=Adwaita,AdwaitaLegacy,hicolor
+Directories=scalable/places,scalable/status,scalable/apps,16x16/places
+
+[scalable/places]
+Size=128
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Places
+
+[scalable/status]
+Size=128
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Status
+
+[scalable/apps]
+Size=128
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Applications
+
+[16x16/places]
+Size=16
+Type=Fixed
+Context=Places
+"""
+    )
+    (tmp / ".wallpaper-theme-sync").write_text(want + "\n")
+
+    if theme_dir.exists():
+        shutil.rmtree(theme_dir)
+    os.replace(tmp, theme_dir)
+
+    for tool in ("gtk4-update-icon-cache", "gtk-update-icon-cache"):
+        exe = shutil.which(tool)
+        if exe:
+            try:
+                subprocess.run(
+                    [exe, "-f", "-t", str(theme_dir)],
+                    capture_output=True,
+                    timeout=20,
+                )
+            except Exception:
+                pass
+    return name
+
+
+# ---------------------------------------------------------------------------
+# File writers
+# ---------------------------------------------------------------------------
+
+
+def atomic_write(path, content):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(content)
+        if path.exists():
+            try:
+                os.chmod(tmp, path.stat().st_mode & 0o777)
+            except OSError:
+                pass
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def update_ini(path, section, updates):
+    """Set keys in an INI section, preserving unrelated lines/comments."""
+    path = Path(path)
+    try:
+        lines = path.read_text().splitlines()
+    except OSError:
+        lines = [f"[{section}]"]
+    out = []
+    in_section = False
+    saw_section = False
+    done = set()
+    pending = dict(updates)
+
+    def flush_missing():
+        for k, v in pending.items():
+            if k not in done:
+                out.append(f"{k}={v}")
+                done.add(k)
+
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            if in_section:
+                flush_missing()
+            in_section = stripped == f"[{section}]"
+            saw_section = saw_section or in_section
+            out.append(line)
+            continue
+        if in_section:
+            matched = False
+            for k in list(pending):
+                if re.match(rf"\s*{re.escape(k)}\s*=", line):
+                    out.append(f"{k}={pending[k]}")
+                    done.add(k)
+                    matched = True
+                    break
+            if not matched:
+                out.append(line)
+        else:
+            out.append(line)
+    if in_section:
+        flush_missing()
+    if not saw_section:
+        out.append(f"[{section}]")
+        for k, v in pending.items():
+            out.append(f"{k}={v}")
+    atomic_write(path, "\n".join(out) + "\n")
+
+
+def update_settings_ini(path, dark):
+    update_ini(path, "Settings", {"gtk-application-prefer-dark-theme": 1 if dark else 0})
+
+
+def update_flatpak_gtk3_settings(accent, dark, icon_theme):
+    """Make GTK3 flatpaks (which don't use the portal for theming) follow along.
+
+    GTK3 reads these values from the per-app XDG_CONFIG_HOME/gtk-3.0/settings.ini.
+    Themes are exposed to sandboxes through the global ~/.themes flatpak override.
+    """
+    try:
+        proc = subprocess.run(
+            ["flatpak", "list", "--app", "--columns=application"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        apps = [a.strip() for a in proc.stdout.splitlines() if a.strip()]
+    except Exception:
+        apps = []
+    updates = {
+        "gtk-theme-name": "adw-gtk3-dark" if dark else "adw-gtk3",
+        "gtk-application-prefer-dark-theme": 1 if dark else 0,
+        "gtk-icon-theme-name": icon_theme,
+    }
+    for app in apps:
+        if "/" in app or app.startswith("."):
+            continue
+        cfg = HOME / ".var" / "app" / app / "config" / "gtk-3.0" / "settings.ini"
+        try:
+            update_ini(cfg, "Settings", updates)
+        except Exception:
+            pass
+
+
+def gtk_css(accent, dark):
+    base = ACCENTS[accent]
+    accent_color = mix(base, "#ffffff", 0.4) if dark else mix(base, "#000000", 0.17)
+    return f"""/* Generated by wallpaper-theme-sync - edits will be overwritten. */
+@define-color accent_bg_color {base};
+@define-color accent_fg_color #ffffff;
+@define-color accent_color {accent_color};
+@define-color theme_selected_bg_color {base};
+@define-color theme_selected_fg_color #ffffff;
+@define-color theme_unfocused_selected_bg_color {base};
+@define-color theme_unfocused_selected_fg_color #ffffff;
+"""
+
+
+def _argb(hex_color):
+    return "#ff" + hex_color.lstrip("#").lower()
+
+
+def _qt_palette(accent, dark):
+    base = ACCENTS[accent]
+    if dark:
+        win_bg, win_fg = "#222226", "#ffffff"
+        view_bg, view_fg = "#1d1d20", "#ffffff"
+        button_bg, button_fg = "#2e2e32", "#ffffff"
+        popover_bg, popover_fg = "#36363a", "#ffffff"
+        border = "#3d3846"
+    else:
+        win_bg, win_fg = "#fafafb", "#323233"
+        view_bg, view_fg = "#ffffff", "#333334"
+        button_bg, button_fg = "#ebebed", "#2f2f30"
+        popover_bg, popover_fg = "#ffffff", "#333334"
+        border = "#deddda"
+
+    accent_fg = "#ffffff"
+    accent_color = mix(base, "#ffffff", 0.4) if dark else mix(base, "#000000", 0.17)
+    light_role = mix(button_bg, "#ffffff", 0.5 if not dark else 0.18)
+    midlight_role = mix(button_bg, light_role, 0.5)
+    dark_role = mix(button_bg, "#000000", 0.3 if not dark else 0.45)
+    mid_role = mix(button_bg, win_bg, 0.5)
+    shadow = "#000000" if dark else "#bdbdbd"
+    alt_base = mix(view_bg, win_bg, 0.5)
+    placeholder = mix(view_fg, view_bg, 0.55)
+    link = accent_color
+
+    active = [
+        win_fg,          # 0  WindowText
+        button_bg,       # 1  Button
+        light_role,      # 2  Light
+        midlight_role,   # 3  Midlight
+        dark_role,       # 4  Dark
+        mid_role,        # 5  Mid
+        view_fg,         # 6  Text
+        "#ffffff",       # 7  BrightText
+        button_fg,       # 8  ButtonText
+        view_bg,         # 9  Base
+        win_bg,          # 10 Window
+        shadow,          # 11 Shadow
+        base,            # 12 Highlight
+        accent_fg,       # 13 HighlightedText
+        link,            # 14 Link
+        link,            # 15 LinkVisited
+        alt_base,        # 16 AlternateBase
+        view_bg,         # 17 NoRole
+        popover_bg,      # 18 ToolTipBase
+        popover_fg,      # 19 ToolTipText
+        placeholder,     # 20 PlaceholderText
+    ]
+
+    disabled_fg = mix(win_fg, win_bg, 0.5)
+    disabled = list(active)
+    for i in (0, 6, 7, 8, 14, 15, 19, 20):
+        disabled[i] = disabled_fg
+    disabled[12] = mix(base, win_bg, 0.4)
+    disabled[13] = mix("#ffffff", win_bg, 0.4)
+
+    inactive_fg = mix(win_fg, win_bg, 0.25)
+    inactive = list(active)
+    for i in (0, 6, 8):
+        inactive[i] = inactive_fg
+    return active, inactive, disabled
+
+
+def _qt_scheme_text(accent, dark):
+    active, inactive, disabled = _qt_palette(accent, dark)
+    fmt = lambda cols: ", ".join(_argb(c) for c in cols)
+    return (
+        "[ColorScheme]\n"
+        f"active_colors={fmt(active)}\n"
+        f"inactive_colors={fmt(inactive)}\n"
+        f"disabled_colors={fmt(disabled)}\n"
+    )
+
+
+def _qtct_conf(tool, accent, dark):
+    cfg = CONFIG_HOME / tool
+    scheme_path = cfg / "colors" / "Wallpaper.conf"
+    icon_theme = _icon_theme_name(accent)
+    general_font = "Adwaita Sans,11,-1,5,50,0,0,0,0,0"
+    fixed_font = "Adwaita Mono,11,-1,5,50,0,0,0,0,0"
+    dialogs = "gtk3" if tool == "qt6ct" else "default"
+    return f"""[Appearance]
+style=Fusion
+custom_palette=true
+color_scheme_path={scheme_path}
+icon_theme={icon_theme}
+standard_dialogs={dialogs}
+
+[Fonts]
+general="{general_font}"
+fixed="{fixed_font}"
+
+[Interface]
+menus_have_icons=true
+"""
+
+
+def write_qt_configs(accent, dark):
+    for tool in ("qt6ct", "qt5ct"):
+        base = CONFIG_HOME / tool
+        atomic_write(base / "colors" / "Wallpaper.conf", _qt_scheme_text(accent, dark))
+        atomic_write(base / f"{tool}.conf", _qtct_conf(tool, accent, dark))
+
+
+def ensure_flatpak_themes():
+    """Expose host adw-gtk3 themes to flatpak sandboxes via ~/.themes."""
+    dest_root = HOME / ".themes"
+    for name in ("adw-gtk3", "adw-gtk3-dark"):
+        src = Path("/usr/share/themes") / name
+        dst = dest_root / name
+        if src.exists() and not dst.exists():
+            try:
+                shutil.copytree(src, dst, symlinks=True)
+            except Exception as exc:
+                print(f"wallpaper-theme-sync: failed to copy theme {name}: {exc}", file=sys.stderr, flush=True)
+    fp = shutil.which("flatpak")
+    if fp:
+        try:
+            subprocess.run(
+                [fp, "override", "--user", "--filesystem=~/.themes:ro"],
+                capture_output=True,
+                timeout=15,
+            )
+        except Exception:
+            pass
+
+
+# ---------------------------------------------------------------------------
+# Main sync logic
+# ---------------------------------------------------------------------------
+
+
+class ThemeSync:
+    def __init__(self):
+        self.iface = Gio.Settings.new("org.gnome.desktop.interface")
+        self.bg = Gio.Settings.new("org.gnome.desktop.background")
+        self._busy = False
+        self._pending_id = None
+        self._last_report = None
+
+    def scheme(self):
+        return "dark" if self.iface.get_string("color-scheme") == "prefer-dark" else "light"
+
+    def set_if_changed(self, settings, key, value):
+        if settings.get_string(key) != value:
+            settings.set_string(key, value)
+
+    def apply(self, forced_accent=None, reason="startup"):
+        dark = self.scheme() == "dark"
+        wallpaper = None
+        info = None
+        if forced_accent is None:
+            wallpaper = resolve_wallpaper(dark)
+            if wallpaper is not None:
+                try:
+                    info = analyze_wallpaper(wallpaper)
+                except Exception as exc:
+                    print(f"wallpaper-theme-sync: failed to analyze {wallpaper}: {exc}", file=sys.stderr, flush=True)
+            if info is not None:
+                accent = info["accent"]
+            else:
+                cur = self.iface.get_string("accent-color")
+                accent = cur if cur in ACCENTS else "slate"
+        else:
+            accent = forced_accent if forced_accent in ACCENTS else "slate"
+
+        theme_name = ensure_icon_theme(accent)
+
+        self._busy = True
+        try:
+            self.set_if_changed(self.iface, "accent-color", accent)
+            self.set_if_changed(self.iface, "gtk-theme", "adw-gtk3-dark" if dark else "adw-gtk3")
+            self.set_if_changed(self.iface, "icon-theme", theme_name)
+        finally:
+            self._busy = False
+
+        css = gtk_css(accent, dark)
+        atomic_write(CONFIG_HOME / "gtk-3.0" / "gtk.css", css)
+        atomic_write(CONFIG_HOME / "gtk-3.0" / "gtk-dark.css", css)
+        atomic_write(CONFIG_HOME / "gtk-4.0" / "gtk.css", css)
+        update_settings_ini(CONFIG_HOME / "gtk-3.0" / "settings.ini", dark)
+        update_settings_ini(CONFIG_HOME / "gtk-4.0" / "settings.ini", dark)
+        ensure_flatpak_themes()
+        update_flatpak_gtk3_settings(accent, dark, theme_name)
+        write_qt_configs(accent, dark)
+
+        report = (
+            f"reason={reason} scheme={self.scheme()} accent={accent} ({ACCENTS[accent]}) "
+            f"sample={info['sample'] if info else '-'} wallpaper={wallpaper or '-'}"
+        )
+        if report != self._last_report:
+            print(f"wallpaper-theme-sync: {report}", flush=True)
+            self._last_report = report
+        return accent
+
+    def _on_scheme_or_wallpaper(self, *_args):
+        if self._busy:
+            return
+        if self._pending_id is not None:
+            GLib.source_remove(self._pending_id)
+        self._pending_id = GLib.timeout_add(150, self._run_recompute)
+
+    def _run_recompute(self):
+        self._pending_id = None
+        try:
+            self.apply(forced_accent=None, reason="settings-changed")
+        except Exception:
+            traceback.print_exc()
+        return False
+
+    def _on_accent(self, *_args):
+        if self._busy:
+            return
+        cur = self.iface.get_string("accent-color")
+        if cur not in ACCENTS:
+            return
+        try:
+            # Manual accent selection in GNOME Settings: regenerate assets for it
+            # (it stays until the wallpaper or light/dark scheme changes again).
+            self.apply(forced_accent=cur, reason="accent-changed")
+        except Exception:
+            traceback.print_exc()
+
+    def run(self):
+        self.iface.connect("changed::color-scheme", self._on_scheme_or_wallpaper)
+        self.iface.connect("changed::accent-color", self._on_accent)
+        self.bg.connect("changed::picture-uri", self._on_scheme_or_wallpaper)
+        self.bg.connect("changed::picture-uri-dark", self._on_scheme_or_wallpaper)
+        try:
+            self.apply(reason="startup")
+        except Exception:
+            traceback.print_exc()
+        GLib.MainLoop().run()
+
+
+def print_status():
+    iface = Gio.Settings.new("org.gnome.desktop.interface")
+    scheme = "dark" if iface.get_string("color-scheme") == "prefer-dark" else "light"
+    accent = iface.get_string("accent-color")
+    wp = resolve_wallpaper(scheme == "dark")
+    info = None
+    if wp:
+        try:
+            info = analyze_wallpaper(wp)
+        except Exception:
+            pass
+    print(f"scheme:        {scheme} (color-scheme={iface.get_string('color-scheme')})")
+    print(f"accent:        {accent} {ACCENTS.get(accent, '?')}")
+    print(f"wallpaper:     {wp}")
+    if info:
+        print(f"extracted:     {info['accent']} (sample {info['sample']})")
+    print(f"gtk-theme:     {iface.get_string('gtk-theme')}")
+    print(f"icon-theme:    {iface.get_string('icon-theme')}")
+    print(f"qt6ct:         {CONFIG_HOME / 'qt6ct' / 'qt6ct.conf'}")
+    print(f"qt5ct:         {CONFIG_HOME / 'qt5ct' / 'qt5ct.conf'}")
+    env_ok = ENV_FILE.exists() and "QT_QPA_PLATFORMTHEME=qt5ct" in ENV_FILE.read_text()
+    print(f"qt env file:   {'ok' if env_ok else 'missing'} ({ENV_FILE})")
+    print(f"qt6ct plugin:  {'found' if Path('/usr/lib64/qt6/plugins/platformthemes/libqt6ct.so').exists() else 'missing'}")
+    print(f"qt5ct plugin:  {'found' if Path('/usr/lib64/qt5/plugins/platformthemes/libqt5ct.so').exists() else 'missing'}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--once", action="store_true", help="apply once and exit")
+    ap.add_argument("--status", action="store_true", help="print current state")
+    args = ap.parse_args()
+    if args.status:
+        print_status()
+        return
+    sync = ThemeSync()
+    if args.once:
+        sync.apply(reason="once")
+    else:
+        sync.run()
+
+
+if __name__ == "__main__":
+    main()

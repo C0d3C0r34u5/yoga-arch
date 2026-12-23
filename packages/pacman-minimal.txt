@@ -12,6 +12,11 @@ efibootmgr
 grub
 plymouth
 networkmanager
+wpa_supplicant
+bluez
+bluez-utils
+ca-certificates
+openssl
 sudo
 git
 curl
@@ -24,6 +29,8 @@ grub-btrfs
 inotify-tools
 # GNOME minimal desktop
 gnome-shell
+gnome-menus
+evolution-data-server
 gnome-session
 gnome-control-center
 gnome-settings-daemon
@@ -43,7 +50,10 @@ gnome-disk-utility
 gnome-system-monitor
 gnome-tweaks
 gnome-backgrounds
+adwaita-icon-theme
 adw-gtk-theme
+libcanberra
+gtk-update-icon-cache
 # Audio / session
 pipewire
 pipewire-pulse
@@ -55,7 +65,20 @@ gnome-software
 # Dev / containers
 podman
 distrobox
+# Dev / editor stack
+neovim
+ripgrep
+fd
+lazygit
+unzip
 # Theming/media
+python-gobject
+python-pillow
+gdk-pixbuf2
+imagemagick
+libheif
+libavif
+libjxl
 qt5ct
 qt6ct
 ffmpeg

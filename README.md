@@ -15,26 +15,50 @@ Goals:
 
 ## Status
 
-Base installer works and has been tested end-to-end in QEMU/KVM:
+Installer + post-install setup work and have been tested end-to-end in QEMU/KVM
+(Arch ISO 2026.12.01, UEFI):
 
 - UEFI GPT: 1 GiB EFI System Partition + LUKS2 container (Argon2id)
 - Btrfs subvolumes (`@`, `@home`, `@snapshots`, `@var_log`, `@var_cache_pacman`)
-- Minimal GNOME (curated packages, not the full `gnome` group), GDM, Ptyxis,
-  GNOME Settings (`gnome-control-center`), GNOME Software + Flatpak
-- Plymouth graphical LUKS passphrase prompt on boot (plus console fallback)
-- GRUB UEFI (normal NVRAM entry + removable fallback `/boot/EFI/BOOT/BOOTX64.EFI`)
-- Podman, Distrobox, GitHub CLI, `git`, OpenSSH, NetworkManager
+- Minimal GNOME (curated package list, not the full `gnome` group), GDM, Ptyxis,
+  GNOME Settings, GNOME Software + Flatpak, Neovim/LazyVim, Podman, Distrobox,
+  `git`, GitHub CLI, OpenSSH, NetworkManager, Blueman/Bluetooth stack
+- **Plymouth graphical LUKS passphrase prompt** on boot (plus console fallback)
+- **GRUB UEFI** with normal NVRAM entry + removable fallback
+  (`/boot/EFI/BOOT/BOOTX64.EFI`)
+- **System-wide theming** ported from yoga-silverblue: `wallpaper-theme-sync`
+  service (GTK3/4, Qt5/6, folder/Files icons, Flatpak overrides), `adw-gtk-theme`,
+  Qt5ct/Qt6ct, Ptyxis Nerd Font default, Nerd Font installed
+- **GNOME extensions** enabled system-wide (AppIndicator, ArcMenu, Caffeine,
+  Dash to Panel, GSConnect) with GSConnect schema/D-Bus/desktop integration
+- **OpenCode `v2.6.6`** pinned (`/usr/bin/opencode`), **JetBrainsMono Nerd Font
+  `v3.5.1`**, LazyVim starter in `/etc/skel` + user `~/.config/nvim`
+- **Flathub** remote + **Extension Manager** preinstalled on first boot via
+  `flatpak-preinstall.service`
+- **Snapper** root config + `snap-pac` automatic pre/post pacman snapshots +
+  `grub-btrfs` bootable snapshot menu entries (verified: package install created
+  pre/post snapshots; `grub-mkconfig` found them)
 - Admin user in `wheel` with sudo; root locked; repo copied to `~/yoga-arch`
 
-Post-install configuration (theming daemon, Nerd Font, extensions, OpenCode
-pin, Snapper/bootable snapshots, pinned AI containers) is next.
+Verified in QEMU: graphical LUKS prompt -> GDM -> GNOME desktop with all
+extensions/theming loaded, OpenCode/gh/nvim/font present, Extension Manager
+installed by first-boot service, snap-pac/grub-btrfs working.
+
+Not yet included: Google Chrome (Flatpak/AUR), prebuilt AI container helper
+(Distrobox/Podman recipes), Secure Boot signing. AI/local-LLM stacks are meant to
+run in Distrobox/Podman containers rather than on the host.
 
 ## Layout
 
 ```
 docs/PLAN.md                 # architecture, decisions and test notes
+docs/COMMANDS.md             # terminal cheat sheet (updates, snapshots, etc.)
 packages/pacman-minimal.txt  # curated package list
+config/apps.conf             # pinned OpenCode & Nerd Font versions/checksums
 scripts/install.sh           # installer run from the Arch live ISO
+scripts/post-install.sh      # theming, extensions, apps, Snapper/Flatpak setup
+files/rootfs/                # files installed into / (theming, extensions, configs)
+files/skel/                  # LazyVim starter -> /etc/skel
 ```
 
 ## Installing from the Arch ISO
@@ -59,7 +83,20 @@ you will get a graphical Plymouth prompt for the LUKS passphrase, then GDM login
 
 Optional flags: `--disk DEV`, `--hostname NAME`, `--username NAME`,
 `--timezone Europe/London`, `--yes`.
-For automated QEMU tests only, `YOGA_LUKS_PASSPHRASE` and `YOGA_USER_PASSWORD`
-may be set instead of interactive prompts (never commit secrets).
+
+Post-install runs automatically at the end of the installer (theming, extensions,
+OpenCode, Nerd Font, Flatpak/Extension Manager preinstall, Snapper/grub-btrfs).
+It can be re-run later as root with:
+`sudo ~/yoga-arch/scripts/post-install.sh --user brett`.
 
 This repo is public and contains no secrets/credentials.
+
+## Updates and maintenance
+
+```bash
+sudo pacman -Syu          # update packages (snap-pac takes pre/post snapshots)
+systemctl reboot
+```
+
+See [`docs/COMMANDS.md`](docs/COMMANDS.md) for snapshots/rollback, Flatpak,
+Distrobox, OpenCode, theming and re-running post-install.

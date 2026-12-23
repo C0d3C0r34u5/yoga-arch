@@ -26,17 +26,23 @@ LUKS encryption on the root disk. Secure Boot currently off.
 ## Test status (QEMU/KVM, Arch ISO 2026.12.01)
 
 Verified end-to-end:
-- Install from Arch live ISO via `scripts/install.sh` (packages, LUKS2, Btrfs
-  subvolumes, GRUB UEFI, user/sudo, services, repo copy)
-- Boot installed disk with LUKS passphrase via **Plymouth graphical prompt**
-- GDM login -> minimal GNOME desktop; SSH login; `gnome-control-center`,
-  `ptyxis`, `gnome-shell`, `gdm`, `podman`, `distrobox`, `github-cli`,
-  `grub-btrfs`, `snapper`, `snap-pac` present/installed
-- Removable fallback path boots even with fresh/empty UEFI NVRAM variables
-- `grub-btrfs` hook runs at grub-mkconfig (no snapshots yet)
+- Install from Arch live ISO via `scripts/install.sh` incl. disk picker and
+  automatic `scripts/post-install.sh` inside arch-chroot
+- Plymouth graphical LUKS prompt -> GDM -> GNOME desktop; SSH login
+- All 5 GNOME extensions enabled/loaded (Dash to Panel + ArcMenu visible,
+  GSConnect daemon running, no shell errors)
+- Theming service active: gtk-theme `adw-gtk3`, icon theme
+  `Wallpaper-Folders-blue-v2`, accent blue, Qt configs generated
+- OpenCode v2.6.6 works; Nerd Font files + LazyVim starter installed;
+  `gh`/`git`/`gnome-control-center`/`ptyxis`/podman/distrobox present
+- Flathub remote present; first-boot `flatpak-preinstall.service` installed
+  `com.mattjakeman.ExtensionManager`
+- Snapper root config + `snap-pac` automatic pre/post snapshots on pacman
+  install; `grub-btrfs` detected snapshots and added GRUB menu entries
+- Removable fallback boots with fresh/empty UEFI NVRAM vars
 
-Next: post-install script (Snapper config, theming, extensions, OpenCode,
-Nerd Font, Flatpaks, AI containers) and re-test.
+Next: AI Distrobox/Podman helper recipe, optional Chrome, snapshot-boot
+rollback test, hardware testing on the laptop.
 
 ## Desktop (minimal GNOME)
 

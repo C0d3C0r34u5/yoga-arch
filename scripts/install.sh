@@ -264,6 +264,9 @@ tar -C "$REPO_ROOT" --exclude=.git --exclude=build --exclude='*.iso' --exclude='
   | tar -C "/mnt/home/$USERNAME/yoga-arch" -xf -
 arch-chroot /mnt chown -R "$USERNAME:$USERNAME" "/home/$USERNAME/yoga-arch"
 
+log "Running post-install setup (theming, extensions, OpenCode, Nerd Font, Snapper)"
+arch-chroot /mnt env YOGA_USER="$USERNAME" "/home/$USERNAME/yoga-arch/scripts/post-install.sh" --user "$USERNAME"
+
 log "Unmounting"
 sync
 umount -R /mnt

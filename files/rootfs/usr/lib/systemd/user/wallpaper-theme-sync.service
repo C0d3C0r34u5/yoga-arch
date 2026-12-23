@@ -1,0 +1,12 @@
+[Unit]
+Description=Sync GNOME theme, accent color, folder icons and Qt palettes with wallpaper
+After=dbus.service graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/wallpaper-theme-sync
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
