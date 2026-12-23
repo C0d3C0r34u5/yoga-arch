@@ -76,6 +76,10 @@ Arch ISO 2026.12.01/UEFI (latest test disk `arch-test5`):
   `Wallpaper-Folders-blue-v2`, accent blue; GSConnect daemon running), `opencode
   v2.6.6` works, Extension Manager installed by first-boot service, snap-pac
   created pre/post snapshots on pacman install, `grub-mkconfig` found snapshots.
+- **Firewall:** packages `ufw` + `gufw` (GUI). Post-install sets `ufw default
+  deny incoming`, `ufw default allow outgoing`, runs `ufw --force enable`,
+  ensures `/etc/ufw/ufw.conf` `ENABLED=yes`, enables `ufw.service`. SSH is
+  installed but blocked inbound by default until `ufw allow ssh`.
 - **Laptop extras:** packages `power-profiles-daemon` and `fwupd`; post-install
   enables `power-profiles-daemon.service`, `fwupd.service`,
   `fwupd-refresh.timer`; user in `video,render` groups for `/dev/kfd` +

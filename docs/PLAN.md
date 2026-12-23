@@ -40,6 +40,8 @@ Verified end-to-end:
 - **AUR:** `paru-bin 2.2.1` bootstrapped as user; `paru -S google-chrome`
   installed AUR `google-chrome 159.0.8154.112` (`google-chrome-stable --version`
   works); temporary NOPASSWD sudoers rule for the install user removed after
+- **Firewall:** `ufw` + `gufw` packages; UFW default deny incoming/allow
+  outgoing, enabled via service/config; managed in GUI with GUFW or CLI.
 - **Laptop packages/groups:** `power-profiles-daemon` + `fwupd` added and
   services enabled (`powerprofilesctl set balanced`, `fwupdmgr update`); user
   groups include `wheel,video,render`.

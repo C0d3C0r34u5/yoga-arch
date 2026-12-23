@@ -147,6 +147,27 @@ terminals need a Nerd Font selected. Test/preview:
 bash -ic 'printf "%s\n" "${PS1@P}"'
 ```
 
+## Firewall (UFW / GUFW)
+
+UFW is enabled with default deny incoming / allow outgoing. GUFW is the GUI
+front-end (`gufw` from the app grid, or `gufw` in terminal).
+
+```bash
+sudo ufw status verbose
+sudo ufw allow ssh              # allow incoming SSH if needed (sshd is installed)
+sudo ufw allow 8080/tcp
+sudo ufw delete allow 8080/tcp
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw disable / sudo ufw enable
+sudo systemctl status ufw.service
+gufw                            # graphical firewall manager
+```
+
+Note: port-published rootless Podman containers listening on `127.0.0.1` are
+already localhost-only; exposing a container on `0.0.0.0` would still need a
+corresponding UFW rule if you want inbound access from other machines.
+
 ## Power profiles and firmware updates
 
 ```bash

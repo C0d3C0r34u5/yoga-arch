@@ -116,6 +116,25 @@ for grp in video render; do
 done
 usermod -aG video,render "$USER_NAME"
 
+log "Configuring UFW firewall (deny incoming, allow outgoing)"
+if command -v ufw >/dev/null 2>&1; then
+  ufw default deny incoming >/dev/null 2>&1 || true
+  ufw default allow outgoing >/dev/null 2>&1 || true
+  ufw --force enable >/dev/null 2>&1 || true
+  if [ -f /etc/ufw/ufw.conf ]; then
+    if grep -q '^ENABLED=' /etc/ufw/ufw.conf; then
+      sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf || true
+    else
+      echo 'ENABLED=yes' >> /etc/ufw/ufw.conf
+    fi
+  fi
+  if [ -e /usr/lib/systemd/system/ufw.service ] || [ -e /etc/systemd/system/ufw.service ]; then
+    systemctl enable ufw.service >/dev/null 2>&1 || echo "warning: could not enable ufw.service" >&2
+  fi
+else
+  echo "warning: ufw command not found; firewall not configured" >&2
+fi
+
 log "Enabling power profiles / firmware update services"
 for unit in power-profiles-daemon.service fwupd.service fwupd-refresh.timer; do
   if [ -e "/usr/lib/systemd/system/$unit" ] || [ -e "/etc/systemd/system/$unit" ]; then

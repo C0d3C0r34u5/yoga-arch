@@ -30,6 +30,8 @@ Installer + post-install setup work and have been tested end-to-end in QEMU/KVM
 - **Laptop helpers:** `power-profiles-daemon` (power modes) + `fwupd`
   (firmware updates); admin user added to `wheel`, `video`, and `render` groups
   for GPU/container device access
+- **Firewall:** **UFW** + **GUFW** GUI (`gufw`), default deny incoming / allow
+  outgoing, ufw.service enabled
 - **Plymouth graphical LUKS passphrase prompt** on boot (plus console fallback)
 - **GRUB UEFI** with normal NVRAM entry + removable fallback
   (`/boot/EFI/BOOT/BOOTX64.EFI`)
