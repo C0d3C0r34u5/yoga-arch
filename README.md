@@ -45,15 +45,20 @@ Boot the Arch Linux live ISO in **UEFI mode**, connect to the network, then:
 pacman -Sy --needed git
 git clone https://github.com/C0d3C0r34u5/yoga-arch.git ~/yoga-arch
 cd ~/yoga-arch
+sudo ./scripts/install.sh
+# or preselect the disk / hostname / username:
 sudo ./scripts/install.sh --disk /dev/nvme0n1 --hostname yoga --username brett
 ```
 
-The installer asks for the LUKS passphrase and user password, requires typing
-`ERASE` to confirm the target disk (unless `--yes`), and erases only the
-`--disk` you specify. Reboot and remove the install media; you will get a
-graphical Plymouth prompt for the LUKS passphrase, then GDM login.
+If `--disk` is omitted, the installer lists all detected disks with size, model,
+transport and hotplug/removable flag and asks you to choose one by number. It
+then asks for the LUKS passphrase and user password (hidden input, confirmed
+twice), and requires typing `ERASE` to confirm wiping the chosen disk (unless
+`--yes`). It erases only the selected disk. Reboot and remove the install media;
+you will get a graphical Plymouth prompt for the LUKS passphrase, then GDM login.
 
-Optional flags: `--timezone Europe/London`, `--yes`.
+Optional flags: `--disk DEV`, `--hostname NAME`, `--username NAME`,
+`--timezone Europe/London`, `--yes`.
 For automated QEMU tests only, `YOGA_LUKS_PASSPHRASE` and `YOGA_USER_PASSWORD`
 may be set instead of interactive prompts (never commit secrets).
 

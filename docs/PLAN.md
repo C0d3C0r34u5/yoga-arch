@@ -13,7 +13,8 @@ LUKS encryption on the root disk. Secure Boot currently off.
    pacman -Sy --needed git
    git clone https://github.com/C0d3C0r34u5/yoga-arch.git ~/yoga-arch
    ```
-3. Run the scripted installer (`scripts/install.sh --disk /dev/nvme0n1`; tested in QEMU):
+3. Run the scripted installer (`scripts/install.sh` prompts for a disk choice if
+   `--disk` is omitted; tested in QEMU):
    - Partition disk (LUKS2 container + Btrfs inside)
    - Btrfs subvolumes: `@`, `@home`, `@snapshots`, `@var_log`, `@var_cache_pacman`
    - `pacstrap` minimal base + GNOME stack

@@ -26,10 +26,11 @@ ASSUME_YES=0
 
 usage() {
   cat <<'USAGE'
-Usage: sudo ./scripts/install.sh --disk /dev/nvme0n1 [options]
+Usage: sudo ./scripts/install.sh [--disk /dev/nvme0n1] [options]
 
 Options:
-  --disk DEV        Target disk to erase and install to (required)
+  --disk DEV        Target disk to erase and install to. If omitted, the
+                    installer lists detected disks and asks you to choose one.
   --hostname NAME   Hostname (default: yoga)
   --username NAME   Admin user to create (default: brett)
   --timezone TZ     Timezone, e.g. Europe/London (default: UTC)
@@ -57,7 +58,31 @@ while [ $# -gt 0 ]; do
 done
 
 [ "$(id -u)" -eq 0 ] || die "must be run as root (from the Arch live ISO)"
-[ -n "$DISK" ] || { usage; die "--disk is required"; }
+
+# If no disk was supplied, show detected disks and let the user choose.
+if [ -z "$DISK" ]; then
+  if [ ! -t 0 ]; then
+    die "--disk is required when not running interactively"
+  fi
+  echo "Detected disks:"
+  disks=()
+  while IFS= read -r line; do
+    name="${line%% *}"
+    [ -b "$name" ] || continue
+    disks+=("$name")
+    printf '  [%d] %s\n' "${#disks[@]}" "$line"
+  done < <(lsblk -d -n -p -o NAME,SIZE,MODEL,TRAN,HOTPLUG | awk '$1 !~ /^\/dev\/(loop|sr|zram|ram)/')
+  [ "${#disks[@]}" -gt 0 ] || die "no installable disks detected"
+  echo
+  while :; do
+    read -r -p "Select target disk [1-${#disks[@]}]: " choice
+    if [[ "$choice" =~ ^[0-9]+$ ]] && [ "$choice" -ge 1 ] && [ "$choice" -le "${#disks[@]}" ]; then
+      DISK="${disks[$((choice - 1))]}"
+      break
+    fi
+    echo "Enter a number between 1 and ${#disks[@]}."
+  done
+fi
 [ -b "$DISK" ] || die "$DISK is not a block device"
 [ -f "$PACKAGE_FILE" ] || die "missing package list: $PACKAGE_FILE"
 [ -d /sys/firmware/efi ] || die "boot the Arch ISO in UEFI mode (no /sys/firmware/efi)"
