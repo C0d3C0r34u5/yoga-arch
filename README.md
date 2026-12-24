@@ -26,7 +26,9 @@ Installer + post-install setup work and have been tested end-to-end in QEMU/KVM
 - **AUR helper `paru`** (`paru-bin`) + **Google Chrome**
   (`google-chrome` AUR package, command `google-chrome-stable`)
 - **Colored bash prompt with Nerd Font icons** (`/etc/bash/yoga-prompt.bash`,
-  profile.d hook, loaded from `.bashrc`)
+  profile.d hook, loaded from `.bashrc`); `eza` installed and `ls` aliased to
+  `eza --icons=auto --group-directories-first`, so `ls`, `ls -a`, `ls -la` show
+  folder/file/document icons
 - **Laptop helpers:** `power-profiles-daemon` (power modes) + `fwupd`
   (firmware updates); admin user added to `wheel`, `video`, and `render` groups
   for GPU/container device access

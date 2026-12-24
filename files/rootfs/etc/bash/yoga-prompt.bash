@@ -33,3 +33,11 @@ if [[ "${PROMPT_COMMAND:-}" != *_yoga_set_prompt* ]]; then
   PROMPT_COMMAND="_yoga_set_prompt${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
 fi
 _yoga_set_prompt
+
+# ls -> eza with Nerd Font icons (folder/file/document icons) when available
+if command -v eza >/dev/null 2>&1; then
+  alias ls='eza --icons=auto --group-directories-first --color=auto'
+  alias ll='eza -lh --icons=auto --group-directories-first --color=auto'
+  alias la='eza -lah --icons=auto --group-directories-first --color=auto'
+  alias l='eza -1 --icons=auto --group-directories-first --color=auto'
+fi

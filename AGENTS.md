@@ -153,11 +153,13 @@ after that QEMU run and still need a fresh QEMU/hardware pass):
   --group-add keep-groups` only when those devices exist; CPU fallback tested
   in QEMU (toolbox created + ran command; Ollama start pulled image and API
   responded).
-- **Colored prompt:** `files/rootfs/etc/bash/yoga-prompt.bash` +
+- **Colored prompt + ls icons:** `files/rootfs/etc/bash/yoga-prompt.bash` +
   `/etc/profile.d/yoga-prompt.sh`; post-install appends a source line to
   `/etc/skel/.bashrc` and user's `~/.bashrc`. Uses literal UTF-8 Nerd Font
   glyphs (not `$'\uf303'`, which produced literal text under non-UTF-8 locale/
-  SSH test).
+  SSH test). `eza` is in package list; interactive bash aliases `ls`/`ll`/`la`/`l`
+  to `eza --icons=auto --group-directories-first --color=auto` so `ls -a` /
+  `ls -la` show folder/file/document icons (GNU ls lacks icons).
 - **Snapshot boot/rollback:** initramfs HOOKS include `grub-btrfs-overlayfs`
   (end of array, after fsck). Snapper snapshots are read-only (`ro=true`).
   GRUB snapshot menu is nested: `Arch Linux snapshots` -> date submenu ->

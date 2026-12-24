@@ -150,7 +150,9 @@ distrobox enter ai
 Bash loads a colored prompt with Nerd Font icons from
 `/etc/bash/yoga-prompt.bash` via `~/.bashrc` and `/etc/profile.d/yoga-prompt.sh`.
 Ptyxis uses `JetBrainsMono Nerd Font Mono` by default so icons render. Other
-terminals need a Nerd Font selected. Test/preview:
+terminals need a Nerd Font selected. `ls` is aliased to `eza` with icons
+(`ls`, `ls -a`, `ls -la` show folder/file/document icons; `ll`/`la`/`l` also
+work; use `\ls` or `command ls` for GNU ls if needed). Test/preview:
 
 ```bash
 bash -ic 'printf "%s\n" "${PS1@P}"'

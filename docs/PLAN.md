@@ -50,7 +50,8 @@ Verified end-to-end:
   services enabled (`powerprofilesctl set balanced`, `fwupdmgr update`); user
   groups include `wheel,video,render`.
 - **Prompt:** colored bash prompt with Nerd Font glyphs loaded from
-  `/etc/bash/yoga-prompt.bash` via `.bashrc`/profile.d (verified UTF-8 glyphs)
+  `/etc/bash/yoga-prompt.bash` via `.bashrc`/profile.d (verified UTF-8 glyphs);
+  `eza` installed and `ls` aliased to eza with folder/file icons for `ls`/`ls -a`/`ls -la`
 - **AI helper:** `yoga-ai toolbox -- echo TOOLBOX_OK` created Ubuntu 24.04
   Distrobox `ai` and ran command inside; `yoga-ai ollama start` pulled
   `ollama/ollama:latest`, created Podman container + volume, API reachable at

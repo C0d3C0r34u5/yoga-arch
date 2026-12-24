@@ -76,6 +76,7 @@ neovim
 ripgrep
 fd
 lazygit
+eza
 unzip
 # Video / codecs / GStreamer stack
 gstreamer
