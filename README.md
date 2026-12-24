@@ -50,7 +50,7 @@ Installer + post-install setup work and have been tested end-to-end in QEMU/KVM
   service (GTK3/4, Qt5/6, accent-colored folders, Flatpak overrides),
   `adw-gtk-theme`, Qt5ct/Qt6ct, Ptyxis Nerd Font default, Nerd Font installed.
   Uses **Papirus-Dark** (`papirus-icon-theme` in `extra`) with an auto-generated
-  user overlay theme `Wallpaper-Papirus-<accent>-v1` that recolors folders to
+  user overlay theme `Wallpaper-Papirus-<accent>-v2` that recolors folders to
   the wallpaper accent (blue/teal/green/yellow/orange/red/pink/purple→violet/
   slate→bluegrey); falls back to Adwaita-generated folders if Papirus is absent
 - **GNOME extensions** enabled system-wide (AppIndicator, ArcMenu, Caffeine,

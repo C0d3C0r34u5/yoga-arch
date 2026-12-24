@@ -110,7 +110,7 @@ wallpaper-theme-sync --once        # re-apply once
 The service watches GNOME light/dark mode and wallpaper and updates GTK3/GTK4,
 Qt5/Qt6, Flatpak overrides, theming defaults, and an accent-colored folder icon
 theme. With Papirus installed it generates
-`~/.local/share/icons/Wallpaper-Papirus-<accent>-v1` inheriting `Papirus-Dark`
+`~/.local/share/icons/Wallpaper-Papirus-<accent>-v2` inheriting `Papirus-Dark`
 and recolors folders (blue/teal/green/yellow/orange/red/pink/purple/slate) to
 match the wallpaper; without Papirus it falls back to
 `Wallpaper-Folders-<accent>-v2` (Adwaita-derived).

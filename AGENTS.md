@@ -123,15 +123,18 @@ after that QEMU run and still need a fresh QEMU/hardware pass):
   created pre/post snapshots on pacman install, `grub-mkconfig` found snapshots.
 - **Papirus icon theme:** `papirus-icon-theme` added to `packages/pacman-minimal.txt`.
   `wallpaper-theme-sync` now prefers Papirus-Dark when installed and builds a
-  user overlay theme `~/.local/share/icons/Wallpaper-Papirus-<accent>-v1`
+  user overlay theme `~/.local/share/icons/Wallpaper-Papirus-<accent>-v2`
   inheriting `Papirus-Dark`; it symlinks all folder/user folder aliases from
   each `*/places` size dir to the accent-mapped Papirus color
   (`PAPIRUS_COLOR_MAP`: blue, teal, green, yellow, orange, red, pink, purple→violet,
   slate→bluegrey) without modifying root-owned `/usr/share/icons`. Falls back to
   the Adwaita-generated `Wallpaper-Folders-<accent>-v2` when Papirus absent.
   Verified on Fedora dev host: icon-theme switched to
-  `Wallpaper-Papirus-orange-v1`, GTK lookup for folder/folder-documents/user-home
-  resolves into overlay symlinks; app icons inherit from Papirus-Dark.
+  `Wallpaper-Papirus-orange-v2`, GTK lookup for folder/folder-documents/user-home
+  resolves into overlay symlinks; app icons inherit from Papirus-Dark. The
+  overlay also overrides `org.gnome.Ptyxis.svg`/`-symbolic.svg` in each `*/apps`
+  dir with the Fedora dark Ptyxis icon from `/usr/share/icons/hicolor/...` so
+  Papirus's own terminal icon does not replace it.
 - **Ptyxis icon:** Arch `ptyxis 50.1` package ships an older green leaf icon;
   Fedora 45 ptyxis ships the newer dark terminal (`>_`) icon. The repo carries
   Fedora's `org.gnome.Ptyxis.svg` + `org.gnome.Ptyxis-symbolic.svg` under

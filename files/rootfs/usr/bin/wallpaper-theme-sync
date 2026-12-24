@@ -42,7 +42,7 @@ ICON_THEME_PREFIX = "Wallpaper-Folders-"
 ADWAITA_ICON_DIR = Path("/usr/share/icons/Adwaita")
 
 PAPIRUS_ICON_DIR = Path("/usr/share/icons/Papirus-Dark")
-PAPIRUS_ICON_VERSION = "v1"
+PAPIRUS_ICON_VERSION = "v2"
 PAPIRUS_COLOR_MAP = {
     "blue": "blue",
     "teal": "teal",
@@ -376,6 +376,18 @@ def ensure_papirus_icon_theme(accent):
             if not new_target.exists():
                 continue
             add_link(rel_dir, p.name, new_target)
+
+    # Preserve the Fedora/upstream dark Ptyxis icon over Papirus's app icon
+    ptyxis = Path("/usr/share/icons/hicolor/scalable/apps/org.gnome.Ptyxis.svg")
+    ptyxis_sym = Path("/usr/share/icons/hicolor/symbolic/apps/org.gnome.Ptyxis-symbolic.svg")
+    for apps_dir in sorted(PAPIRUS_ICON_DIR.glob("*/apps")):
+        if not apps_dir.is_dir():
+            continue
+        rel_dir = apps_dir.relative_to(PAPIRUS_ICON_DIR)
+        if ptyxis.exists():
+            add_link(rel_dir, "org.gnome.Ptyxis.svg", ptyxis)
+        if ptyxis_sym.exists():
+            add_link(rel_dir, "org.gnome.Ptyxis-symbolic.svg", ptyxis_sym)
 
     base_index = (PAPIRUS_ICON_DIR / "index.theme").read_text(errors="replace")
     out_lines = []
