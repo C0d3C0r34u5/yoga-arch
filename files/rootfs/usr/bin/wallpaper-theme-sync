@@ -40,6 +40,21 @@ ICON_ROOT = DATA_HOME / "icons"
 ICON_THEME_VERSION = "v2"
 ICON_THEME_PREFIX = "Wallpaper-Folders-"
 ADWAITA_ICON_DIR = Path("/usr/share/icons/Adwaita")
+
+PAPIRUS_ICON_DIR = Path("/usr/share/icons/Papirus-Dark")
+PAPIRUS_ICON_VERSION = "v1"
+PAPIRUS_COLOR_MAP = {
+    "blue": "blue",
+    "teal": "teal",
+    "green": "green",
+    "yellow": "yellow",
+    "orange": "orange",
+    "red": "red",
+    "pink": "pink",
+    "purple": "violet",
+    "slate": "bluegrey",
+}
+PAPIRUS_COLOR_RE = re.compile(r"^(folder|user)-([a-z]+)(.*\.svg)$")
 ACCENT_CACHE = CACHE_HOME / "wallpaper-theme-sync" / "accent-cache.json"
 ENV_FILE = Path("/etc/environment.d/90-wallpaper-theming.conf")
 
@@ -311,7 +326,95 @@ def _icon_theme_name(accent):
     return f"{ICON_THEME_PREFIX}{accent}-{ICON_THEME_VERSION}"
 
 
+
+def ensure_papirus_icon_theme(accent):
+    """Build a user Overlay theme inheriting Papirus-Dark with accent-colored folders."""
+    color = PAPIRUS_COLOR_MAP.get(accent, "blue")
+    name = f"Wallpaper-Papirus-{accent}-{PAPIRUS_ICON_VERSION}"
+    theme_dir = ICON_ROOT / name
+    marker = theme_dir / ".wallpaper-theme-sync"
+    want = f"{PAPIRUS_ICON_VERSION}:papirus:{color}"
+    if marker.exists() and marker.read_text().strip() == want:
+        return name
+    if not (PAPIRUS_ICON_DIR / "index.theme").is_file():
+        return name
+
+    tmp = ICON_ROOT / f".{name}.tmp-{os.getpid()}"
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    created_dirs = set()
+
+    def add_link(rel_dir, link_name, target):
+        d = tmp / rel_dir
+        if rel_dir not in created_dirs:
+            d.mkdir(parents=True, exist_ok=True)
+            created_dirs.add(rel_dir)
+        os.symlink(str(target), d / link_name)
+
+    for places_dir in sorted(PAPIRUS_ICON_DIR.glob("*/places")):
+        if not places_dir.is_dir():
+            continue
+        rel_dir = places_dir.relative_to(PAPIRUS_ICON_DIR)
+        try:
+            entries = list(places_dir.iterdir())
+        except OSError:
+            continue
+        for p in entries:
+            if not p.is_symlink():
+                continue
+            try:
+                resolved = p.resolve(strict=True)
+            except OSError:
+                continue
+            m = PAPIRUS_COLOR_RE.match(resolved.name)
+            if not m:
+                continue
+            kind, old_color, rest = m.groups()
+            # old_color is validated by checking the requested target exists below
+            new_name = f"{kind}-{color}{rest}"
+            new_target = resolved.parent / new_name
+            if not new_target.exists():
+                continue
+            add_link(rel_dir, p.name, new_target)
+
+    base_index = (PAPIRUS_ICON_DIR / "index.theme").read_text(errors="replace")
+    out_lines = []
+    for line in base_index.splitlines():
+        if line.startswith("Name="):
+            out_lines.append(f"Name=Wallpaper-Folders ({accent}, Papirus)")
+        elif line.startswith("Inherits="):
+            out_lines.append("Inherits=Papirus-Dark")
+        else:
+            out_lines.append(line)
+    (tmp / "index.theme").write_text("\n".join(out_lines) + "\n")
+    (tmp / ".wallpaper-theme-sync").write_text(want + "\n")
+
+    if theme_dir.exists():
+        shutil.rmtree(theme_dir)
+    os.replace(tmp, theme_dir)
+
+    for tool in ("gtk4-update-icon-cache", "gtk-update-icon-cache"):
+        exe = shutil.which(tool)
+        if exe:
+            try:
+                subprocess.run(
+                    [exe, "-f", "-t", str(theme_dir)],
+                    capture_output=True,
+                    timeout=30,
+                )
+            except Exception:
+                pass
+    return name
+
+
 def ensure_icon_theme(accent):
+    """Prefer Papirus-Dark overlay when installed, else Adwaita-generated folders."""
+    if (PAPIRUS_ICON_DIR / "index.theme").is_file():
+        return ensure_papirus_icon_theme(accent)
+    return ensure_adwaita_icon_theme(accent)
+
+
+def ensure_adwaita_icon_theme(accent):
     """Build (or reuse) the Adwaita-derived folder theme for this accent."""
     name = _icon_theme_name(accent)
     theme_dir = ICON_ROOT / name

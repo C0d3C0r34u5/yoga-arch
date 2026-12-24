@@ -49,6 +49,9 @@ Verified end-to-end:
 - **Laptop packages/groups:** `power-profiles-daemon` + `fwupd` added and
   services enabled (`powerprofilesctl set balanced`, `fwupdmgr update`); user
   groups include `wheel,video,render`.
+- **Papirus theming:** `papirus-icon-theme` package; `wallpaper-theme-sync`
+  generates `Wallpaper-Papirus-<accent>-v1` overlay inheriting Papirus-Dark
+  with accent-colored folders; fallback Adwaita theme `Wallpaper-Folders-*`.
 - **Prompt:** colored bash prompt with Nerd Font glyphs loaded from
   `/etc/bash/yoga-prompt.bash` via `.bashrc`/profile.d (verified UTF-8 glyphs);
   `eza` installed and `ls` aliased to eza with folder/file icons for `ls`/`ls -a`/`ls -la`

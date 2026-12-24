@@ -97,6 +97,7 @@ mpv
 python-gobject
 python-pillow
 gdk-pixbuf2
+papirus-icon-theme
 webp-pixbuf-loader
 libwebp
 libraw

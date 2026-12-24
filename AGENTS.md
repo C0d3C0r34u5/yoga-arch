@@ -121,6 +121,17 @@ after that QEMU run and still need a fresh QEMU/hardware pass):
   `Wallpaper-Folders-blue-v2`, accent blue; GSConnect daemon running), `opencode
   v2.6.6` works, Extension Manager installed by first-boot service, snap-pac
   created pre/post snapshots on pacman install, `grub-mkconfig` found snapshots.
+- **Papirus icon theme:** `papirus-icon-theme` added to `packages/pacman-minimal.txt`.
+  `wallpaper-theme-sync` now prefers Papirus-Dark when installed and builds a
+  user overlay theme `~/.local/share/icons/Wallpaper-Papirus-<accent>-v1`
+  inheriting `Papirus-Dark`; it symlinks all folder/user folder aliases from
+  each `*/places` size dir to the accent-mapped Papirus color
+  (`PAPIRUS_COLOR_MAP`: blue, teal, green, yellow, orange, red, pink, purple→violet,
+  slate→bluegrey) without modifying root-owned `/usr/share/icons`. Falls back to
+  the Adwaita-generated `Wallpaper-Folders-<accent>-v2` when Papirus absent.
+  Verified on Fedora dev host: icon-theme switched to
+  `Wallpaper-Papirus-orange-v1`, GTK lookup for folder/folder-documents/user-home
+  resolves into overlay symlinks; app icons inherit from Papirus-Dark.
 - **Ptyxis icon:** Arch `ptyxis 50.1` package ships an older green leaf icon;
   Fedora 45 ptyxis ships the newer dark terminal (`>_`) icon. The repo carries
   Fedora's `org.gnome.Ptyxis.svg` + `org.gnome.Ptyxis-symbolic.svg` under

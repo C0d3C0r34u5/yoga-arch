@@ -47,8 +47,12 @@ Installer + post-install setup work and have been tested end-to-end in QEMU/KVM
 - **GRUB UEFI** with normal NVRAM entry + removable fallback
   (`/boot/EFI/BOOT/BOOTX64.EFI`)
 - **System-wide theming** ported from yoga-silverblue: `wallpaper-theme-sync`
-  service (GTK3/4, Qt5/6, folder/Files icons, Flatpak overrides), `adw-gtk-theme`,
-  Qt5ct/Qt6ct, Ptyxis Nerd Font default, Nerd Font installed
+  service (GTK3/4, Qt5/6, accent-colored folders, Flatpak overrides),
+  `adw-gtk-theme`, Qt5ct/Qt6ct, Ptyxis Nerd Font default, Nerd Font installed.
+  Uses **Papirus-Dark** (`papirus-icon-theme` in `extra`) with an auto-generated
+  user overlay theme `Wallpaper-Papirus-<accent>-v1` that recolors folders to
+  the wallpaper accent (blue/teal/green/yellow/orange/red/pink/purple→violet/
+  slate→bluegrey); falls back to Adwaita-generated folders if Papirus is absent
 - **GNOME extensions** enabled system-wide (AppIndicator, ArcMenu, Caffeine,
   Dash to Panel, GSConnect) with GSConnect schema/D-Bus/desktop integration
 - **OpenCode `v2.6.6`** pinned (`/usr/bin/opencode`), **JetBrainsMono Nerd Font
