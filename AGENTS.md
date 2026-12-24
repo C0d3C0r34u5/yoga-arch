@@ -121,6 +121,13 @@ after that QEMU run and still need a fresh QEMU/hardware pass):
   `Wallpaper-Folders-blue-v2`, accent blue; GSConnect daemon running), `opencode
   v2.6.6` works, Extension Manager installed by first-boot service, snap-pac
   created pre/post snapshots on pacman install, `grub-mkconfig` found snapshots.
+- **Ptyxis icon:** Arch `ptyxis 50.1` package ships an older green leaf icon;
+  Fedora 45 ptyxis ships the newer dark terminal (`>_`) icon. The repo carries
+  Fedora's `org.gnome.Ptyxis.svg` + `org.gnome.Ptyxis-symbolic.svg` under
+  `files/rootfs/usr/share/icons/hicolor/{scalable,symbolic}/apps/`, which
+  post-install copies over `/usr/share/icons/hicolor` and refreshes with
+  `gtk-update-icon-cache`. (Source file hashes: scalable
+  `7d740c12023a50e2ef19779b64f8c0f6effee59c89caccdcf092e5ec17545c92`.)
 - **Media/codecs:** packages `gstreamer`, `gst-plugins-{base,good,bad,ugly}`,
   `gst-libav`, `gst-plugin-va`, `gst-plugin-pipewire`, `openh264`, `ffmpeg`,
   `libdvdread`, `libdvdcss`, `showtime`, `mpv`; image loaders `gdk-pixbuf2`,

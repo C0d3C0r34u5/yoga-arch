@@ -58,6 +58,8 @@ chmod -R u+rwX,go+rX \
   /usr/share/dbus-1/services/org.gnome.Shell.Extensions.GSConnect.service \
   /usr/share/applications/org.gnome.Shell.Extensions.GSConnect*.desktop \
   /usr/share/icons/hicolor/scalable/apps/org.gnome.Shell.Extensions.GSConnect*.svg \
+  /usr/share/icons/hicolor/scalable/apps/org.gnome.Ptyxis.svg \
+  /usr/share/icons/hicolor/symbolic/apps/org.gnome.Ptyxis-symbolic.svg \
   /usr/lib/firewalld/services/gsconnect.xml \
   /usr/lib/systemd/system/flatpak-preinstall.service \
   /etc/dconf /etc/flatpak /etc/environment.d \

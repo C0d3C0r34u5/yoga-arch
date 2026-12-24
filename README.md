@@ -34,6 +34,8 @@ Installer + post-install setup work and have been tested end-to-end in QEMU/KVM
   for GPU/container device access
 - **Menu editor:** `alacarte` to hide/show application launcher entries in the
   GNOME app grid / ArcMenu
+- **Ptyxis icon:** uses the upstream/Fedora dark terminal icon (overrides Arch
+  ptyxis package's older green icon) via `files/rootfs/usr/share/icons/...`
 - **Firewall:** **UFW** + **GUFW** GUI (`gufw`), default deny incoming / allow
   outgoing, ufw.service enabled
 - **Media/codecs out of the box:** full GStreamer stack (`base/good/bad/ugly`,

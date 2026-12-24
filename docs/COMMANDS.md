@@ -113,6 +113,11 @@ Qt5/Qt6, folder/Files icons, Flatpak overrides, and Ptyxis defaults.
 GNOME extensions (system-wide): AppIndicator, ArcMenu, Caffeine, Dash to Panel,
 GSConnect (configure via Extension Manager or GSConnect preferences).
 
+Ptyxis uses the newer dark terminal icon (`org.gnome.Ptyxis` SVG shipped in
+`files/rootfs/usr/share/icons/hicolor/`); re-run post-install (or refresh
+`gtk-update-icon-cache /usr/share/icons/hicolor`) after a `git pull` to update
+it.
+
 Hide unwanted app launchers in the GNOME app grid / ArcMenu with Alacarte:
 
 ```bash
